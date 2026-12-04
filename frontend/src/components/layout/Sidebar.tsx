@@ -12,10 +12,7 @@ export function Logo({ collapsed }: { collapsed?: boolean }) {
         <ShieldCheck className="size-5" />
       </span>
       {!collapsed && (
-        <div className="leading-tight">
-          <p className="text-[15px] font-bold tracking-tight text-white">DengueShield <span className="text-emerald-400">BD</span></p>
-          <p className="text-[10px] uppercase tracking-widest text-emerald-200/60">AI · IoT Surveillance</p>
-        </div>
+        <p className="text-base font-bold leading-tight tracking-tight text-white">DengueShield <span className="text-emerald-400">BD</span></p>
       )}
     </div>
   );
