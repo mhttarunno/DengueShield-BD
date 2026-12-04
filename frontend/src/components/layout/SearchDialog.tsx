@@ -1,0 +1,75 @@
+import { Cpu, Search, Target } from "lucide-react";
+import { useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/overlays";
+import { useDevices, useSites } from "@/hooks/queries";
+import { NAV_ITEMS } from "./nav";
+
+interface Result { key: string; label: string; sub: string; to: string; icon: React.ReactNode; group: string }
+
+export function SearchDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+  const [q, setQ] = useState("");
+  const navigate = useNavigate();
+  const { data: devices } = useDevices();
+  const { data: sites } = useSites();
+
+  const results = useMemo<Result[]>(() => {
+    const term = q.trim().toLowerCase();
+    const match = (s: string) => !term || s.toLowerCase().includes(term);
+    const pages = NAV_ITEMS.filter((i) => match(`${i.label} ${i.description}`)).map((i) => ({
+      key: i.to, label: i.label, sub: i.description, to: i.to, icon: <i.icon className="size-4" />, group: "Pages",
+    }));
+    if (!term) return pages;
+    const devs = (devices?.items ?? []).filter((d) => match(`${d.id} ${d.name} ${d.location_name} ${d.area}`)).slice(0, 5).map((d) => ({
+      key: d.id, label: d.name, sub: `${d.id} · ${d.location_name}`, to: `/devices/${d.id}`, icon: <Cpu className="size-4" />, group: "Devices",
+    }));
+    const st = (sites?.items ?? []).filter((s) => match(`${s.id} ${s.name} ${s.location_name} ${s.category_label}`)).slice(0, 5).map((s) => ({
+      key: s.id, label: s.name, sub: `${s.id} · ${s.location_name}`, to: `/breeding-sites?site=${s.id}`, icon: <Target className="size-4" />, group: "Breeding sites",
+    }));
+    return [...pages, ...devs, ...st];
+  }, [q, devices, sites]);
+
+  const go = (to: string) => {
+    onOpenChange(false);
+    setQ("");
+    navigate(to);
+  };
+
+  const groups = [...new Set(results.map((r) => r.group))];
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="top-[15%] max-w-xl translate-y-0 p-0" aria-describedby={undefined}>
+        <DialogTitle className="sr-only">Search</DialogTitle>
+        <div className="flex items-center gap-2 border-b px-4">
+          <Search className="size-4 text-muted-foreground" />
+          <input
+            autoFocus
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && results[0] && go(results[0].to)}
+            placeholder="Search pages, device IDs, breeding sites…"
+            className="h-12 flex-1 bg-transparent text-sm outline-none"
+          />
+        </div>
+        <div className="max-h-96 overflow-y-auto p-2 scroll-thin">
+          {results.length === 0 && <p className="p-6 text-center text-sm text-muted-foreground">No results for “{q}”.</p>}
+          {groups.map((g) => (
+            <div key={g} className="mb-2">
+              <p className="px-2 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{g}</p>
+              {results.filter((r) => r.group === g).map((r) => (
+                <button key={r.key} onClick={() => go(r.to)} className="flex w-full cursor-pointer items-center gap-3 rounded-md px-2 py-2 text-left hover:bg-muted">
+                  <span className="flex size-8 items-center justify-center rounded-md bg-accent text-accent-foreground">{r.icon}</span>
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-medium">{r.label}</span>
+                    <span className="block truncate text-xs text-muted-foreground">{r.sub}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          ))}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

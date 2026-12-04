@@ -1,0 +1,128 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ---------- Design tokens ---------- */
+:root {
+  --background: #f6f9f7;
+  --foreground: #0f1f17;
+  --card: #ffffff;
+  --card-foreground: #0f1f17;
+  --muted: #eef3f0;
+  --muted-foreground: #5b6b63;
+  --border: #e1e9e4;
+  --input: #d6e0da;
+  --primary: #146c43;
+  --primary-foreground: #ffffff;
+  --secondary: #10b981;
+  --accent: #e7f5ee;
+  --accent-foreground: #0f5132;
+  --ring: #10b981;
+  --sidebar: #0d2a1e;
+  --sidebar-foreground: #d5e6dc;
+  --success: #10b981;
+  --warning: #f59e0b;
+  --danger: #dc2626;
+  --info: #2563eb;
+  --radius: 0.75rem;
+}
+
+.dark {
+  --background: #0a1310;
+  --foreground: #e4eee8;
+  --card: #111d18;
+  --card-foreground: #e4eee8;
+  --muted: #17251f;
+  --muted-foreground: #93a79c;
+  --border: #213229;
+  --input: #2a3d33;
+  --primary: #1f9d63;
+  --primary-foreground: #ffffff;
+  --secondary: #34d399;
+  --accent: #15291f;
+  --accent-foreground: #a7f3d0;
+  --ring: #34d399;
+  --sidebar: #07110d;
+  --sidebar-foreground: #c3d6cb;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-info: var(--info);
+  --radius-lg: var(--radius);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 4px);
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+/* Thin scrollbars */
+.scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--input) transparent;
+}
+
+/* Leaflet adjustments */
+.leaflet-container {
+  font-family: var(--font-sans);
+  background: var(--muted);
+  z-index: 0;
+}
+.dark .leaflet-tile {
+  filter: brightness(0.7) invert(1) contrast(0.9) hue-rotate(200deg) saturate(0.4);
+}
+.dark .leaflet-popup-content-wrapper,
+.dark .leaflet-popup-tip {
+  background: var(--card);
+  color: var(--foreground);
+}
+
+/* Chat markdown */
+.prose-chat p { margin: 0.35rem 0; }
+.prose-chat ul, .prose-chat ol { margin: 0.35rem 0 0.35rem 1.1rem; }
+.prose-chat ul { list-style: disc; }
+.prose-chat ol { list-style: decimal; }
+.prose-chat li { margin: 0.15rem 0; }
+
+@media print {
+  aside, header, .no-print { display: none !important; }
+}

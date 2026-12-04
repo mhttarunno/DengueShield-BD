@@ -1,0 +1,45 @@
+import { lazy } from "react";
+import { Route, Routes } from "react-router-dom";
+import { AppLayout } from "@/components/layout/AppLayout";
+
+const Overview = lazy(() => import("@/pages/overview/OverviewPage"));
+const Monitoring = lazy(() => import("@/pages/monitoring/MonitoringPage"));
+const WaterQuality = lazy(() => import("@/pages/water/WaterQualityPage"));
+const Detection = lazy(() => import("@/pages/detection/DetectionPage"));
+const Analyzer = lazy(() => import("@/pages/analyzer/AnalyzerPage"));
+const BreedingSites = lazy(() => import("@/pages/sites/BreedingSitesPage"));
+const MapPage = lazy(() => import("@/pages/map/MapPage"));
+const Analytics = lazy(() => import("@/pages/analytics/AnalyticsPage"));
+const Alerts = lazy(() => import("@/pages/alerts/AlertsPage"));
+const Assistant = lazy(() => import("@/pages/assistant/AssistantPage"));
+const Prevention = lazy(() => import("@/pages/prevention/PreventionPage"));
+const Reports = lazy(() => import("@/pages/reports/ReportsPage"));
+const Devices = lazy(() => import("@/pages/devices/DevicesPage"));
+const DeviceDetail = lazy(() => import("@/pages/devices/DeviceDetailPage"));
+const SettingsPage = lazy(() => import("@/pages/settings/SettingsPage"));
+const NotFound = lazy(() => import("@/pages/NotFoundPage"));
+
+export default function App() {
+  return (
+    <Routes>
+      <Route element={<AppLayout />}>
+        <Route index element={<Overview />} />
+        <Route path="monitoring" element={<Monitoring />} />
+        <Route path="water-quality" element={<WaterQuality />} />
+        <Route path="detection" element={<Detection />} />
+        <Route path="analyzer" element={<Analyzer />} />
+        <Route path="breeding-sites" element={<BreedingSites />} />
+        <Route path="map" element={<MapPage />} />
+        <Route path="analytics" element={<Analytics />} />
+        <Route path="alerts" element={<Alerts />} />
+        <Route path="assistant" element={<Assistant />} />
+        <Route path="prevention" element={<Prevention />} />
+        <Route path="reports" element={<Reports />} />
+        <Route path="devices" element={<Devices />} />
+        <Route path="devices/:id" element={<DeviceDetail />} />
+        <Route path="settings" element={<SettingsPage />} />
+        <Route path="*" element={<NotFound />} />
+      </Route>
+    </Routes>
+  );
+}

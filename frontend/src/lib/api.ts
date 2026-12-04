@@ -1,0 +1,20 @@
+import axios, { AxiosError } from "axios";
+
+/** Backend base URL from VITE_API_URL (see .env.example). */
+export const API_URL = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, "") || "http://localhost:8000";
+
+export const http = axios.create({ baseURL: `${API_URL}/api`, timeout: 20000 });
+
+/** Turn any request failure into a human-readable message. */
+export function errorMessage(err: unknown): string {
+  if (err instanceof AxiosError) {
+    if (!err.response) return `Cannot reach the DengueShield API at ${API_URL}. Is the backend running?`;
+    const detail = (err.response.data as { detail?: unknown })?.detail;
+    if (typeof detail === "string") return detail;
+    if (Array.isArray(detail)) return detail.map((d: { msg?: string }) => d.msg).join(", ");
+    return `Request failed (${err.response.status})`;
+  }
+  return err instanceof Error ? err.message : "Unexpected error";
+}
+
+export const absoluteUrl = (path: string) => (path.startsWith("http") ? path : `${API_URL}${path}`);

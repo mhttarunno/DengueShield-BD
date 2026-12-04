@@ -1,0 +1,173 @@
+/* Types mirroring the FastAPI Pydantic schemas (backend/app/schemas). */
+
+export type RiskLevel = "low" | "moderate" | "high" | "critical";
+export type Severity = "info" | "low" | "moderate" | "high" | "critical";
+export type ReadingStatus = "normal" | "warning" | "critical";
+export type DeviceStatus = "online" | "offline" | "maintenance";
+export type DeviceType = "water_sentinel" | "vision_node" | "hybrid_station";
+export type CameraStatus = "active" | "inactive" | "not_installed" | "error";
+export type SiteStatus = "active" | "under_inspection" | "cleaned" | "resolved" | "follow_up";
+export type AnalysisType = "larvae" | "species" | "container" | "combined";
+
+export interface RiskFactor { key: string; label: string; weight: number; points: number; explanation: string }
+export interface RiskAssessment { score: number; level: RiskLevel; factors: RiskFactor[]; model: string; disclaimer: string }
+export interface TimePoint { timestamp: string; value: number }
+
+export interface ActivityItem {
+  id: string; kind: string; title: string; description: string; timestamp: string;
+  location_name: string | null; area: string | null; severity: Severity; ref_id: string | null;
+}
+
+export interface Location { id: string; name: string; area: string; zone: string; lat: number; lng: number }
+export interface LocationsMeta { areas: string[]; locations: Location[] }
+
+export interface SensorDefinition {
+  key: string; label: string; short: string; unit: string; category: string; icon: string;
+  normal: [number, number]; warning: [number, number]; description: string; importance: string; limitation: string;
+}
+
+export interface SensorReading {
+  key: string; label: string; unit: string; value: number; status: ReadingStatus;
+  sensor_status: "ok" | "stale" | "no_signal" | "calibration_due"; updated_at: string; trend: number[]; change: number;
+}
+
+export interface DeviceLiveReadings {
+  device_id: string; device_name: string; device_type: DeviceType; status: DeviceStatus; location_id: string;
+  location_name: string; area: string; last_seen: string; readings: SensorReading[]; warnings: number;
+}
+export interface LiveMonitoringResponse { generated_at: string; simulated: boolean; devices: DeviceLiveReadings[] }
+
+export interface SensorHistory { key: string; label: string; unit: string; points: TimePoint[]; min: number; max: number; avg: number; normal: [number, number] }
+export interface HistoryResponse { device_id: string; hours: number; simulated: boolean; series: SensorHistory[] }
+
+export interface SiteContext {
+  placement: string; covered: boolean; sun_exposure: string; drainage: string; stagnation_status: string;
+  container_material: string; water_accumulation: string; last_rainfall: string | null;
+}
+
+export interface Device {
+  id: string; name: string; type: DeviceType; type_label: string; location_id: string; location_name: string; area: string;
+  lat: number; lng: number; status: DeviceStatus; battery: number; signal: number; last_seen: string; sensors: string[];
+  camera_status: CameraStatus; firmware: string; installed_at: string; is_demo_added: boolean; site_context: SiteContext;
+  linked_sites: string[];
+}
+export interface ConnectivityPoint { timestamp: string; online: boolean; signal: number; battery: number }
+export interface DeviceDetail extends Device { readings: SensorReading[]; connectivity: ConnectivityPoint[]; activity: ActivityItem[]; uptime_pct: number }
+export interface DeviceListResponse { items: Device[]; total: number; online: number; offline: number; maintenance: number }
+export interface DeviceInput { name: string; type: DeviceType; location_id: string; camera_status: CameraStatus; firmware: string }
+export interface DeviceUpdateInput { name?: string; location_id?: string; status?: DeviceStatus; camera_status?: CameraStatus; firmware?: string }
+
+export interface BoundingBox { x: number; y: number; w: number; h: number; label: string; confidence: number }
+export interface LarvaeResult { detected: boolean; count: number; confidence: number; boxes: BoundingBox[]; stage_note: string }
+export interface SpeciesInfo {
+  key: string; name: string; common_name: string; scientific_name: string; dengue_vector: boolean; vector_role: string;
+  characteristics: string[]; public_health: string; actions: string[]; habitat: string; color: string;
+}
+export interface SpeciesResult { top: SpeciesInfo; confidence: number; candidates: { key: string; name: string; confidence: number }[] }
+export interface DetectedObject {
+  category: string; label: string; confidence: number; standing_water: boolean; larvae_detected: boolean;
+  suitability: "low" | "moderate" | "high"; recommended_action: string; box: BoundingBox;
+}
+export interface UploadResponse { upload_id: string; filename: string; content_type: string; size_bytes: number; uploaded_at: string; url: string }
+export interface AnalysisResult {
+  id: string; analysis_type: AnalysisType; created_at: string; simulated: boolean;
+  engine: { provider: string; version: string; simulated: boolean; note: string };
+  upload_id: string; filename: string; image_url: string; size_bytes: number; location_name: string | null;
+  larvae: LarvaeResult | null; species: SpeciesResult | null; objects: DetectedObject[] | null;
+  breeding_site_classification: string; risk: RiskAssessment; recommendations: string[]; summary: string; processing_ms: number;
+}
+export interface DetectionRecord {
+  id: string; timestamp: string; source: "device_camera" | "user_upload" | "field_inspection";
+  detection_type: "larvae" | "species" | "container"; device_id: string | null; site_id: string | null;
+  location_id: string; location_name: string; area: string; larvae_detected: boolean; larva_count: number;
+  species: string | null; species_name: string | null; container: string | null; confidence: number; risk_level: RiskLevel;
+}
+
+export interface SiteConditions {
+  stagnation_days: number; water_depth_cm: number; air_temp_c: number; humidity_pct: number; rainfall_mm: number;
+  ph: number; turbidity_ntu: number; covered: boolean; shaded: boolean; indoor: boolean;
+}
+export interface BreedingSite {
+  id: string; name: string; location_id: string; location_name: string; area: string; lat: number; lng: number;
+  device_id: string | null; category: string; category_label: string; larvae_detected: boolean; larva_count: number;
+  species: string | null; species_name: string | null; status: SiteStatus; first_detected: string; last_inspected: string;
+  conditions: SiteConditions; risk: RiskAssessment; follow_up: boolean; note_count: number;
+}
+export interface InspectionEntry { timestamp: string; action: string; note: string | null; by: string }
+export interface BreedingSiteDetail extends BreedingSite { history: InspectionEntry[]; water_quality_summary: string }
+export interface SiteListResponse { items: BreedingSite[]; total: number; by_status: Record<string, number>; by_risk: Record<RiskLevel, number> }
+export interface SiteCreateInput {
+  name: string; location_id: string; category: string; larvae_detected: boolean; larva_count: number; species: string | null;
+  stagnation_days: number; water_depth_cm: number; covered: boolean; shaded: boolean; indoor: boolean; note?: string;
+}
+export type SiteAction = "inspected" | "cleaned" | "resolved" | "follow_up";
+
+export interface Alert {
+  id: string; type: string; title: string; description: string; location_id: string; location_name: string; area: string;
+  device_id: string | null; site_id: string | null; severity: Severity; recommended_action: string; created_at: string; read: boolean;
+}
+export interface AlertListResponse { items: Alert[]; total: number; unread: number; by_severity: Record<string, number> }
+
+export interface StatCard { key: string; label: string; value: number; previous: number | null; unit: string | null; explanation: string }
+export interface EnvironmentMetric { key: string; label: string; value: number; unit: string; status: ReadingStatus; explanation: string }
+export interface DashboardSummary {
+  generated_at: string; simulated: boolean; stats: StatCard[]; environment: EnvironmentMetric[];
+  risk_distribution: Record<RiskLevel, number>; activities: ActivityItem[];
+  detections_trend: { date: string; larvae: number; checks: number }[];
+}
+
+export interface AnalyticsOverview {
+  days: number; area: string | null; simulated: boolean;
+  larvae_trend: { date: string; detections: number; larvae: number; inspections: number }[];
+  species_distribution: { key: string; name: string; count: number; dengue_vector: boolean }[];
+  source_distribution: { name: string; count: number }[];
+  environment_trend: { date: string; air_temp: number | null; humidity: number | null; ph: number | null; turbidity: number | null; rainfall: number | null }[];
+  risk_distribution: { level: RiskLevel; count: number }[];
+  device_activity: { device_id: string; name: string; uptime: number; detections: number; status: DeviceStatus }[];
+  location_detections: { location: string; area: string; count: number }[];
+  monthly: { month: string; inspections: number; larvae: number; aedes: number }[];
+  area_comparison: { area: string; air_temp: number | null; humidity: number | null; ph: number | null; stagnation: number | null; detections: number }[];
+  totals: Record<string, number>;
+}
+export interface RiskFactorDefinition { key: string; label: string; weight: number; description: string }
+export interface RiskScoreInput {
+  larvae_present: boolean; species: string | null; stagnation_days: number; container: string; water_depth_cm: number;
+  air_temp_c: number; humidity_pct: number; rainfall_mm: number; shaded: boolean; covered: boolean; nearby_detections: number;
+}
+
+export interface WaterParameter {
+  key: string; label: string; unit: string; value: number | null; status: string; description: string;
+  importance: string; limitation: string; future: boolean;
+}
+export interface WaterQualityDevice {
+  device_id: string; device_name: string; location_name: string; area: string; status: DeviceStatus; clarity: string;
+  parameters: WaterParameter[]; summary: string; quality_index: number; quality_label: string;
+  breeding_suitability: RiskAssessment; suitability_note: string;
+}
+export interface WaterQualityResponse {
+  simulated: boolean; generated_at: string; devices: WaterQualityDevice[]; history: SensorHistory[];
+  history_device_id: string | null; disclaimer: string;
+}
+
+export interface ChatSource { title: string; url: string }
+export interface ChatResponse {
+  reply: string; sources: ChatSource[]; suggestions: string[]; context_used: string[]; medical: boolean;
+  disclaimer: string | null; provider: string; timestamp: string;
+}
+export interface ChatMessage {
+  id: string; role: "user" | "assistant"; content: string; timestamp: string;
+  sources?: ChatSource[]; disclaimer?: string | null; context_used?: string[]; error?: boolean;
+}
+
+export interface ReportResponse {
+  type: string; title: string; description: string; generated_at: string; simulated: boolean;
+  filters: Record<string, string | null>; columns: { key: string; label: string }[];
+  rows: Record<string, string | number | null>[]; summary: { label: string; value: string | number }[];
+}
+export interface ReportType { key: string; title: string; description: string }
+export interface ReportFilters { type: string; start?: string; end?: string; area?: string; device_id?: string }
+
+export interface HealthResponse {
+  status: string; app: string; version: string; environment: string; time: string; simulated: boolean;
+  providers: Record<string, string>;
+}
