@@ -99,7 +99,7 @@ class AnalysisResult(BaseModel):
 class DetectionRecord(BaseModel):
     id: str
     timestamp: datetime
-    source: Literal["device_camera", "user_upload", "field_inspection"]
+    source: Literal["device_camera", "user_upload", "field_inspection", "citizen_report"]
     detection_type: Literal["larvae", "species", "container"]
     device_id: str | None
     site_id: str | None

@@ -8,24 +8,66 @@ from app.services.store import get_store
 from app.utils.helpers import utcnow
 
 
+# Factors a citizen cannot measure; the preliminary score uses neutral values until an inspector visits.
+UNREPORTED_FACTORS = {
+    "stagnation": "Not reported by the citizen - scored as 0 until a field inspection measures it.",
+    "accumulation": "Standing water reported by the citizen; depth not measured (minimal value used).",
+    "shade": "Sun/shade exposure not reported - scored as 0 until inspected.",
+}
+
+
+def tracking_stage(site: dict) -> str:
+    """Citizen-report progress: submitted -> under_review -> inspection -> resolved."""
+    if site["status"] in ("cleaned", "resolved") or site["verification_status"] == "rejected":
+        return "resolved"
+    if site["verification_status"] == "verified" or site["status"] == "under_inspection":
+        return "inspection"
+    if site["verification_status"] == "under_review":
+        return "under_review"
+    return "submitted"
+
+
+def site_risk(site: dict) -> dict:
+    store = get_store()
+    risk = score_site(site, store.nearby_detection_count(site["location_id"]))
+    if site.get("source") == "citizen_report" and site["verification_status"] in ("pending", "under_review"):
+        for f in risk["factors"]:
+            if f["key"] in UNREPORTED_FACTORS:
+                f["explanation"] = UNREPORTED_FACTORS[f["key"]]
+    return risk
+
+
+def _citizen_public(site: dict) -> dict | None:
+    c = site.get("citizen")
+    if not c:
+        return None
+    return {**{k: c[k] for k in ("tracking_id", "submitted_at", "area_description", "landmark", "description",
+                                  "location_precision", "gps", "ai_status", "analysis_id", "image_url")},
+            "stage": tracking_stage(site), "contact_provided": c["contact_provided"]}
+
+
 def serialize(site: dict) -> dict:
     store = get_store()
     loc = store.location(site["location_id"])
+    display = site.get("display") or {}
     return {
-        "id": site["id"], "name": site["name"], "location_id": loc["id"], "location_name": loc["name"], "area": loc["area"],
-        "lat": loc["lat"], "lng": loc["lng"], "device_id": site["device_id"], "category": site["category"],
+        "id": site["id"], "name": site["name"], "location_id": loc["id"],
+        "location_name": display.get("location_name", loc["name"]), "area": display.get("area", loc["area"]),
+        "lat": site.get("lat") or loc["lat"], "lng": site.get("lng") or loc["lng"], "device_id": site["device_id"], "category": site["category"],
         "category_label": CATEGORY_LABELS[site["category"]], "larvae_detected": site["larvae_detected"],
         "larva_count": site["larva_count"], "species": site["species"],
         "species_name": SPECIES[site["species"]]["name"] if site["species"] else None,
         "status": site["status"], "first_detected": site["first_detected"], "last_inspected": site["last_inspected"],
-        "conditions": site["conditions"], "risk": score_site(site, store.nearby_detection_count(loc["id"])),
+        "conditions": site["conditions"], "risk": site_risk(site),
         "follow_up": site["status"] == "follow_up",
         "note_count": sum(1 for h in site["history"] if h["action"] == "note"),
+        "source": site.get("source", "manual"), "verification_status": site.get("verification_status", "verified"),
+        "citizen": _citizen_public(site),
     }
 
 
 def list_sites(status: str | None = None, category: str | None = None, risk: str | None = None,
-               area: str | None = None, q: str | None = None) -> dict:
+               area: str | None = None, q: str | None = None, source: str | None = None) -> dict:
     store = get_store()
     all_items = [serialize(s) for s in store.sites.values()]
     items = []
@@ -38,7 +80,10 @@ def list_sites(status: str | None = None, category: str | None = None, risk: str
             continue
         if area and s["area"] != area:
             continue
-        if q and q.lower() not in f"{s['id']} {s['name']} {s['location_name']} {s['category_label']}".lower():
+        if source and s["source"] != source:
+            continue
+        tracking = s["citizen"]["tracking_id"] if s["citizen"] else ""
+        if q and q.lower() not in f"{s['id']} {tracking} {s['name']} {s['location_name']} {s['category_label']}".lower():
             continue
         items.append(s)
     items.sort(key=lambda s: s["risk"]["score"], reverse=True)
@@ -77,31 +122,73 @@ ACTION_TEXT = {
     "cleaned": "Containers emptied, scrubbed and covered.",
     "resolved": "Breeding source removed. Site resolved.",
     "follow_up": "Flagged for follow-up inspection.",
+    "review": "Citizen report taken under review by the health office.",
+    "verify": "Inspector verified the reported breeding site.",
+    "reject": "No breeding site found at the reported location. Report closed.",
 }
+CITIZEN_ONLY_ACTIONS = {"review", "verify", "reject"}
+
+
+class InvalidActionError(ValueError):
+    pass
 
 
 def apply_action(site_id: str, action: str, note: str | None) -> dict:
     s = _raw(site_id)
+    citizen = s.get("source") == "citizen_report"
+    if action in CITIZEN_ONLY_ACTIONS and not citizen:
+        raise InvalidActionError(f"'{action}' applies only to citizen-reported sites.")
     now = utcnow()
-    s["last_inspected"] = now
-    new_status = ACTION_STATUS[action]
-    if new_status:
-        s["status"] = new_status
-    elif s["status"] == "active":
-        s["status"] = "under_inspection"
-    if action in ("cleaned", "resolved"):
+    unverified = s.get("verification_status") in ("pending", "under_review")
+    if action == "review":
+        if s["verification_status"] == "pending":
+            s["verification_status"] = "under_review"
+    elif action == "verify":
+        s["verification_status"] = "verified"
+        if s["status"] == "follow_up":
+            s["status"] = "active"
+        s["last_inspected"] = now
+    elif action == "reject":
+        s["verification_status"] = "rejected"
+        s["status"] = "resolved"
         s["larvae_detected"] = False
         s["larva_count"] = 0
-        s["conditions"]["stagnation_days"] = 0.0
-        s["conditions"]["water_depth_cm"] = 0.0 if action == "resolved" else min(s["conditions"]["water_depth_cm"], 1.0)
+        s["last_inspected"] = now
+    else:
+        s["last_inspected"] = now
+        new_status = ACTION_STATUS[action]
+        if new_status:
+            s["status"] = new_status
+        elif s["status"] == "active" or (citizen and s["status"] == "follow_up"):
+            s["status"] = "under_inspection"
+        if citizen and unverified:
+            # A field officer acting on the site has seen it in person.
+            s["verification_status"] = "under_review" if action == "inspected" else "verified"
+        if action in ("cleaned", "resolved"):
+            s["larvae_detected"] = False
+            s["larva_count"] = 0
+            s["conditions"]["stagnation_days"] = 0.0
+            s["conditions"]["water_depth_cm"] = 0.0 if action == "resolved" else min(s["conditions"]["water_depth_cm"], 1.0)
     s["history"].append({"timestamp": now, "action": action, "note": note or ACTION_TEXT[action], "by": "Demo Inspector"})
     return get_site(site_id)
 
 
-def create_site(payload: dict) -> dict:
-    """Register a new (demo) breeding site; environment values come from a nearby device if available."""
+def nearby_environment(location_id: str) -> tuple[dict | None, dict]:
+    """Current conditions from an online device at the location, or neutral defaults when none exists."""
     from app.services.sensors import build_reading
 
+    store = get_store()
+    device = next((d for d in store.devices.values() if d["location_id"] == location_id and d["status"] == "online"), None)
+
+    def env(key: str, default: float) -> float:
+        return build_reading(device, key)["value"] if device and key in device["sensors"] else default
+
+    return device, {"air_temp_c": env("air_temp", 30.0), "humidity_pct": env("humidity", 75.0), "rainfall_mm": env("rainfall", 5.0),
+                    "ph": env("ph", 7.0), "turbidity_ntu": env("turbidity", 5.0)}
+
+
+def create_site(payload: dict) -> dict:
+    """Register a new (demo) breeding site; environment values come from a nearby device if available."""
     store = get_store()
     if payload["location_id"] not in {l["id"] for l in store.locations()}:
         raise NotFoundError(f"Location {payload['location_id']} not found")
@@ -109,15 +196,9 @@ def create_site(payload: dict) -> dict:
         raise NotFoundError(f"Unknown category {payload['category']}")
     if payload.get("species") and payload["species"] not in SPECIES:
         raise NotFoundError(f"Unknown species {payload['species']}")
-    device = next((d for d in store.devices.values() if d["location_id"] == payload["location_id"] and d["status"] == "online"), None)
-
-    def env(key: str, default: float) -> float:
-        return build_reading(device, key)["value"] if device and key in device["sensors"] else default
-
+    device, env = nearby_environment(payload["location_id"])
     now = utcnow()
-    site_id = f"BS-{1000 + len(store.sites) + 1}"
-    while site_id in store.sites:
-        site_id = f"BS-{int(site_id[3:]) + 1}"
+    site_id = store.next_site_id()
     store.sites[site_id] = {
         "id": site_id, "name": payload["name"], "location_id": payload["location_id"], "device_id": device["id"] if device else None,
         "category": payload["category"], "larvae_detected": payload["larvae_detected"],
@@ -126,11 +207,11 @@ def create_site(payload: dict) -> dict:
         "status": "active", "first_days_ago": 0, "inspected_days_ago": 0, "first_detected": now, "last_inspected": now,
         "conditions": {
             "stagnation_days": payload["stagnation_days"], "water_depth_cm": payload["water_depth_cm"],
-            "air_temp_c": env("air_temp", 30.0), "humidity_pct": env("humidity", 75.0), "rainfall_mm": env("rainfall", 5.0),
-            "ph": env("ph", 7.0), "turbidity_ntu": env("turbidity", 5.0),
+            **env,
             "covered": payload["covered"], "shaded": payload["shaded"], "indoor": payload["indoor"],
         },
         "history": [{"timestamp": now, "action": "registered", "note": payload.get("note") or "Site registered manually.", "by": "Demo Inspector"}],
+        "source": "manual", "verification_status": "verified", "citizen": None,
     }
     return get_site(site_id)
 

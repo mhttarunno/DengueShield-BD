@@ -9,7 +9,7 @@ import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils";
 
 export function Card({ className, ...p }: ComponentProps<"div">) {
-  return <div className={cn("rounded-lg border bg-card text-card-foreground shadow-[0_1px_2px_rgba(16,40,28,0.04)]", className)} {...p} />;
+  return <div className={cn("ds-card min-w-0 rounded-xl border bg-card text-card-foreground", className)} {...p} />;
 }
 export function CardHeader({ className, ...p }: ComponentProps<"div">) {
   return <div className={cn("flex flex-col gap-1 p-5 pb-3", className)} {...p} />;
@@ -47,7 +47,7 @@ export function Badge({ className, variant, ...p }: ComponentProps<"span"> & Var
 export function Input({ className, ...p }: ComponentProps<"input">) {
   return (
     <input
-      className={cn("flex h-9 w-full rounded-md border border-input bg-card px-3 py-1 text-sm shadow-xs placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50", className)}
+      className={cn("flex h-9 w-full rounded-md border border-input bg-card px-3 py-1 text-sm shadow-xs transition-[border-color,box-shadow] duration-150 placeholder:text-muted-foreground hover:border-foreground/25 focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50", className)}
       {...p}
     />
   );
@@ -64,7 +64,7 @@ export function Label({ className, ...p }: ComponentProps<typeof LabelPrimitive.
   return <LabelPrimitive.Root className={cn("text-sm font-medium leading-none", className)} {...p} />;
 }
 export function Skeleton({ className, ...p }: ComponentProps<"div">) {
-  return <div className={cn("animate-pulse rounded-md bg-muted", className)} {...p} />;
+  return <div aria-hidden className={cn("ds-skeleton rounded-md", className)} {...p} />;
 }
 export function Progress({ className, value, indicatorClassName, ...p }: ComponentProps<typeof ProgressPrimitive.Root> & { indicatorClassName?: string }) {
   return (

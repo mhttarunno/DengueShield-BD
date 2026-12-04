@@ -117,9 +117,18 @@ class MockVisionAnalyzer:
         return result
 
 
+class AnalyzerUnavailableError(RuntimeError):
+    """Raised when no image-analysis engine is configured or it cannot be reached."""
+
+
 def get_analyzer() -> VisionAnalyzer:
     # Only the mock engine exists today; real providers plug in here.
-    return MockVisionAnalyzer()
+    from app.config import get_settings
+
+    provider = get_settings().vision_provider.lower()
+    if provider == "mock":
+        return MockVisionAnalyzer()
+    raise AnalyzerUnavailableError(f"Image analysis provider '{provider}' is not available.")
 
 
 def _recommendations(res: dict) -> list[str]:
@@ -147,7 +156,8 @@ def _recommendations(res: dict) -> list[str]:
     return out
 
 
-def run_analysis(upload: dict, analysis_type: str, location_id: str | None) -> dict:
+def run_analysis(upload: dict, analysis_type: str, location_id: str | None,
+                 source: str = "user_upload", site_id: str | None = None) -> dict:
     store = get_store()
     start = time.perf_counter()
     loc = store.location(location_id) if location_id and location_id in {l["id"] for l in store.locations()} else None
@@ -193,8 +203,8 @@ def run_analysis(upload: dict, analysis_type: str, location_id: str | None) -> d
     if loc:
         sp = res.get("species")
         store.detections.insert(0, {
-            "id": store.next_detection_id(), "timestamp": record["created_at"], "source": "user_upload",
-            "detection_type": "larvae" if larvae else "species" if sp else "container", "device_id": None, "site_id": None,
+            "id": store.next_detection_id(), "timestamp": record["created_at"], "source": source,
+            "detection_type": "larvae" if larvae else "species" if sp else "container", "device_id": None, "site_id": site_id,
             "location_id": loc["id"], "location_name": loc["name"], "area": loc["area"],
             "larvae_detected": bool(larvae and larvae["detected"]), "larva_count": larvae["count"] if larvae else 0,
             "species": sp["top"]["key"] if sp else None, "species_name": sp["top"]["name"] if sp else None,

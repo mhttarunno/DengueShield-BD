@@ -77,7 +77,7 @@ export interface AnalysisResult {
   breeding_site_classification: string; risk: RiskAssessment; recommendations: string[]; summary: string; processing_ms: number;
 }
 export interface DetectionRecord {
-  id: string; timestamp: string; source: "device_camera" | "user_upload" | "field_inspection";
+  id: string; timestamp: string; source: "device_camera" | "user_upload" | "field_inspection" | "citizen_report";
   detection_type: "larvae" | "species" | "container"; device_id: string | null; site_id: string | null;
   location_id: string; location_name: string; area: string; larvae_detected: boolean; larva_count: number;
   species: string | null; species_name: string | null; container: string | null; confidence: number; risk_level: RiskLevel;
@@ -87,11 +87,56 @@ export interface SiteConditions {
   stagnation_days: number; water_depth_cm: number; air_temp_c: number; humidity_pct: number; rainfall_mm: number;
   ph: number; turbidity_ntu: number; covered: boolean; shaded: boolean; indoor: boolean;
 }
+export type SiteSource = "iot_detected" | "ai_detected" | "manual" | "citizen_report";
+export type VerificationStatus = "pending" | "under_review" | "verified" | "rejected";
+export type TrackingStage = "submitted" | "under_review" | "inspection" | "resolved";
+export type AIStatus = "completed" | "unavailable" | "failed" | "not_requested";
+export interface Coordinates { lat: number; lng: number; accuracy_m: number | null }
+
+/** Public part of a citizen report. Reporter contact details are never sent by the API. */
+export interface CitizenReportInfo {
+  tracking_id: string; submitted_at: string; area_description: string | null; landmark: string | null; description: string | null;
+  location_precision: "gps" | "area"; gps: Coordinates | null; ai_status: AIStatus; analysis_id: string | null;
+  image_url: string | null; stage: TrackingStage; contact_provided: boolean;
+}
+
 export interface BreedingSite {
   id: string; name: string; location_id: string; location_name: string; area: string; lat: number; lng: number;
   device_id: string | null; category: string; category_label: string; larvae_detected: boolean; larva_count: number;
   species: string | null; species_name: string | null; status: SiteStatus; first_detected: string; last_inspected: string;
   conditions: SiteConditions; risk: RiskAssessment; follow_up: boolean; note_count: number;
+  source: SiteSource; verification_status: VerificationStatus; citizen: CitizenReportInfo | null;
+}
+
+export interface CitizenReportInput {
+  category: string; location_id?: string | null; lat?: number | null; lng?: number | null; accuracy_m?: number | null;
+  area_description?: string; landmark?: string; description?: string; reporter_name?: string; reporter_phone?: string;
+  image?: File | null;
+}
+export interface DetectedContainer { category: string; label: string; confidence: number; standing_water: boolean }
+export interface AIAssessment {
+  status: AIStatus; message: string; message_bn: string; simulated: boolean; provider: string | null; analysis_id: string | null;
+  classification: string | null; larvae_detected: boolean | null; larva_count: number | null; larvae_confidence: number | null;
+  species_key: string | null; species_name: string | null; species_confidence: number | null; dengue_vector: boolean | null;
+  containers: DetectedContainer[];
+}
+export interface Recommendation { en: string; bn: string }
+export interface TrackingStep { key: TrackingStage; reached: boolean; current: boolean; at: string | null }
+export interface CitizenReportResponse {
+  success: boolean; tracking_id: string; site_id: string; submitted_at: string;
+  report: {
+    category: string; category_label: string; category_label_bn: string; location_id: string; location_name: string; area: string;
+    area_description: string | null; landmark: string | null; description: string | null; location_precision: "gps" | "area";
+    coordinates: Coordinates | null; image_url: string | null;
+  };
+  ai_analysis: AIAssessment; preliminary_risk: RiskAssessment; risk_note: string; risk_note_bn: string;
+  recommendations: Recommendation[]; verification_status: VerificationStatus; stage: TrackingStage; steps: TrackingStep[];
+  alert_id: string; privacy_note: string;
+}
+export interface CitizenReportStatus {
+  tracking_id: string; site_id: string; submitted_at: string; last_updated: string; category: string; category_label: string;
+  category_label_bn: string; location_name: string; area: string; stage: TrackingStage; steps: TrackingStep[];
+  verification_status: VerificationStatus; site_status: SiteStatus; ai_status: AIStatus; risk_level: RiskLevel; latest_update: string | null;
 }
 export interface InspectionEntry { timestamp: string; action: string; note: string | null; by: string }
 export interface BreedingSiteDetail extends BreedingSite { history: InspectionEntry[]; water_quality_summary: string }
@@ -100,7 +145,7 @@ export interface SiteCreateInput {
   name: string; location_id: string; category: string; larvae_detected: boolean; larva_count: number; species: string | null;
   stagnation_days: number; water_depth_cm: number; covered: boolean; shaded: boolean; indoor: boolean; note?: string;
 }
-export type SiteAction = "inspected" | "cleaned" | "resolved" | "follow_up";
+export type SiteAction = "inspected" | "cleaned" | "resolved" | "follow_up" | "review" | "verify" | "reject";
 
 export interface Alert {
   id: string; type: string; title: string; description: string; location_id: string; location_name: string; area: string;
@@ -152,7 +197,7 @@ export interface WaterQualityResponse {
 export interface ChatSource { title: string; url: string }
 export interface ChatResponse {
   reply: string; sources: ChatSource[]; suggestions: string[]; context_used: string[]; medical: boolean;
-  disclaimer: string | null; provider: string; timestamp: string;
+  disclaimer: string | null; provider: string; timestamp: string; language?: "en" | "bn";
 }
 export interface ChatMessage {
   id: string; role: "user" | "assistant"; content: string; timestamp: string;

@@ -1,3 +1,4 @@
+import { useTranslation } from "@/lib/i18n";
 import { RISK_COLORS } from "@/lib/status";
 import type { RiskAssessment } from "@/types";
 import { Notice, RiskBadge } from ".";
@@ -24,6 +25,7 @@ export function RiskGauge({ score, level, size = 120 }: { score: number; level: 
 
 export function RiskBreakdown({ risk, compact = false }: { risk: RiskAssessment; compact?: boolean }) {
   const factors = compact ? [...risk.factors].sort((a, b) => b.points - a.points).slice(0, 5) : risk.factors;
+  const { tx, num } = useTranslation();
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-4">
@@ -37,8 +39,8 @@ export function RiskBreakdown({ risk, compact = false }: { risk: RiskAssessment;
         {factors.map((f) => (
           <li key={f.key}>
             <div className="flex items-center justify-between text-xs">
-              <span className="font-medium">{f.label}</span>
-              <span className="tabular-nums text-muted-foreground">{f.points} / {f.weight}</span>
+              <span className="font-medium">{tx(`riskFactors.${f.key}`, f.label)}</span>
+              <span className="tabular-nums text-muted-foreground">{num(f.points)} / {num(f.weight)}</span>
             </div>
             <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted">
               <div className="h-full rounded-full bg-gradient-to-r from-emerald-500 via-amber-500 to-red-500" style={{ width: `${(f.points / f.weight) * 100}%`, transition: "width .5s" }} />

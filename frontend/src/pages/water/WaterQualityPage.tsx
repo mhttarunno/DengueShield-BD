@@ -33,7 +33,7 @@ export default function WaterQualityPage() {
           </Notice>
 
           <Card className="p-4">
-            <div className="grid gap-3 sm:grid-cols-[1fr_200px]">
+            <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_200px]">
               <Select ariaLabel="Device" value={selectedId} onValueChange={setDeviceId}
                 options={data.devices.map((d) => ({ value: d.device_id, label: `${d.device_name} · ${d.area}` }))} />
               <Select ariaLabel="Range" value={hours} onValueChange={setHours} options={RANGES} />
@@ -44,8 +44,8 @@ export default function WaterQualityPage() {
             {data.devices.map((d) => (
               <button key={d.device_id} onClick={() => setDeviceId(d.device_id)}
                 className={cn("cursor-pointer rounded-lg border bg-card p-3 text-left transition-colors hover:border-primary/40", d.device_id === selectedId && "border-primary ring-2 ring-primary/20")}>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="truncate text-sm font-medium">{d.device_name}</span>
+                <div className="flex items-start justify-between gap-2">
+                  <span className="min-w-0 text-sm font-medium [overflow-wrap:anywhere]">{d.device_name}</span>
                   <DeviceStatusBadge status={d.status} />
                 </div>
                 <div className="mt-2 flex items-center justify-between text-xs text-muted-foreground">

@@ -1,23 +1,33 @@
 const dhaka = "Asia/Dhaka";
 
-export function formatDateTime(iso: string | Date) {
-  return new Date(iso).toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", timeZone: dhaka });
+/** 12-hour clock everywhere; English shows "AM"/"PM" in capitals. */
+const ampm = (text: string) => text.replace(/\b(am|pm)\b/g, (m) => m.toUpperCase());
+
+export function formatDateTime(iso: string | Date, locale = "en-GB") {
+  return ampm(new Date(iso).toLocaleString(locale, { day: "2-digit", month: "short", hour: "numeric", minute: "2-digit", hour12: true, timeZone: dhaka }));
 }
 
-export function formatDate(iso: string | Date) {
-  return new Date(iso).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: dhaka });
+export function formatDate(iso: string | Date, locale = "en-GB") {
+  return new Date(iso).toLocaleDateString(locale, { day: "2-digit", month: "short", year: "numeric", timeZone: dhaka });
 }
 
 export function formatTime(iso: string | Date, seconds = false) {
-  return new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: seconds ? "2-digit" : undefined, timeZone: dhaka });
+  return ampm(new Date(iso).toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit", second: seconds ? "2-digit" : undefined, hour12: true, timeZone: dhaka }));
 }
 
 export function shortDate(iso: string) {
   return new Date(iso).toLocaleDateString("en-GB", { day: "2-digit", month: "short" });
 }
 
-export function timeAgo(iso: string | Date) {
+export function timeAgo(iso: string | Date, locale = "en-GB") {
   const diff = (Date.now() - new Date(iso).getTime()) / 1000;
+  if (locale.startsWith("bn")) {
+    if (diff < 45) return "এইমাত্র";
+    const rtf = new Intl.RelativeTimeFormat("bn-BD", { numeric: "always" });
+    if (diff < 3600) return rtf.format(-Math.round(diff / 60), "minute");
+    if (diff < 86400) return rtf.format(-Math.round(diff / 3600), "hour");
+    return rtf.format(-Math.round(diff / 86400), "day");
+  }
   if (diff < 45) return "just now";
   if (diff < 3600) return `${Math.round(diff / 60)} min ago`;
   if (diff < 86400) return `${Math.round(diff / 3600)} h ago`;

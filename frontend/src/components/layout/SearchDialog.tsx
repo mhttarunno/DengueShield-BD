@@ -3,7 +3,8 @@ import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/overlays";
 import { useDevices, useSites } from "@/hooks/queries";
-import { NAV_ITEMS } from "./nav";
+import { translate, useTranslation } from "@/lib/i18n";
+import { NAV_ITEMS, navDesc, navLabel } from "./nav";
 
 interface Result { key: string; label: string; sub: string; to: string; icon: React.ReactNode; group: string }
 
@@ -12,22 +13,25 @@ export function SearchDialog({ open, onOpenChange }: { open: boolean; onOpenChan
   const navigate = useNavigate();
   const { data: devices } = useDevices();
   const { data: sites } = useSites();
+  const { t } = useTranslation();
 
   const results = useMemo<Result[]>(() => {
     const term = q.trim().toLowerCase();
     const match = (s: string) => !term || s.toLowerCase().includes(term);
-    const pages = NAV_ITEMS.filter((i) => match(`${i.label} ${i.description}`)).map((i) => ({
-      key: i.to, label: i.label, sub: i.description, to: i.to, icon: <i.icon className="size-4" />, group: "Pages",
+    // Match the current language and English, so typing English always works.
+    const pages = NAV_ITEMS.filter((i) => match(`${t(navLabel(i))} ${t(navDesc(i))} ${translate("en", navLabel(i))} ${translate("en", navDesc(i))}`)).map((i) => ({
+      key: i.to, label: t(navLabel(i)), sub: t(navDesc(i)), to: i.to, icon: <i.icon className="size-4" />, group: t("topbar.searchPages"),
     }));
     if (!term) return pages;
     const devs = (devices?.items ?? []).filter((d) => match(`${d.id} ${d.name} ${d.location_name} ${d.area}`)).slice(0, 5).map((d) => ({
-      key: d.id, label: d.name, sub: `${d.id} · ${d.location_name}`, to: `/devices/${d.id}`, icon: <Cpu className="size-4" />, group: "Devices",
+      key: d.id, label: d.name, sub: `${d.id} · ${d.location_name}`, to: `/devices/${d.id}`, icon: <Cpu className="size-4" />, group: t("topbar.searchDevices"),
     }));
-    const st = (sites?.items ?? []).filter((s) => match(`${s.id} ${s.name} ${s.location_name} ${s.category_label}`)).slice(0, 5).map((s) => ({
-      key: s.id, label: s.name, sub: `${s.id} · ${s.location_name}`, to: `/breeding-sites?site=${s.id}`, icon: <Target className="size-4" />, group: "Breeding sites",
+    const st = (sites?.items ?? []).filter((s) => match(`${s.id} ${s.citizen?.tracking_id ?? ""} ${s.name} ${s.location_name} ${s.category_label}`)).slice(0, 5).map((s) => ({
+      key: s.id, label: s.name, sub: `${s.id}${s.citizen ? ` · ${s.citizen.tracking_id}` : ""} · ${s.location_name}`, to: `/breeding-sites?site=${s.id}`,
+      icon: <Target className="size-4" />, group: t("topbar.searchSites"),
     }));
     return [...pages, ...devs, ...st];
-  }, [q, devices, sites]);
+  }, [q, devices, sites, t]);
 
   const go = (to: string) => {
     onOpenChange(false);
@@ -40,7 +44,7 @@ export function SearchDialog({ open, onOpenChange }: { open: boolean; onOpenChan
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="top-[15%] max-w-xl translate-y-0 p-0" aria-describedby={undefined}>
-        <DialogTitle className="sr-only">Search</DialogTitle>
+        <DialogTitle className="sr-only">{t("topbar.searchAria")}</DialogTitle>
         <div className="flex items-center gap-2 border-b px-4">
           <Search className="size-4 text-muted-foreground" />
           <input
@@ -48,12 +52,12 @@ export function SearchDialog({ open, onOpenChange }: { open: boolean; onOpenChan
             value={q}
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && results[0] && go(results[0].to)}
-            placeholder="Search pages, device IDs, breeding sites…"
+            placeholder={t("topbar.searchPlaceholder")}
             className="h-12 flex-1 bg-transparent text-sm outline-none"
           />
         </div>
         <div className="max-h-96 overflow-y-auto p-2 scroll-thin">
-          {results.length === 0 && <p className="p-6 text-center text-sm text-muted-foreground">No results for “{q}”.</p>}
+          {results.length === 0 && <p className="p-6 text-center text-sm text-muted-foreground">{t("topbar.searchEmpty")} · “{q}”</p>}
           {groups.map((g) => (
             <div key={g} className="mb-2">
               <p className="px-2 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{g}</p>

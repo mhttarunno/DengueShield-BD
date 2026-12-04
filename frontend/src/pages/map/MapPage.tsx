@@ -1,15 +1,17 @@
+import L from "leaflet";
 import { Cpu, Crosshair, Layers, MapPin, Search, Target, X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
-import { Circle, CircleMarker, MapContainer, Popup, TileLayer, Tooltip as LTooltip, useMap } from "react-leaflet";
-import { Link } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Circle, CircleMarker, MapContainer, Marker, Popup, TileLayer, Tooltip as LTooltip, useMap } from "react-leaflet";
+import { Link, useSearchParams } from "react-router-dom";
 import {
-  DeviceStatusBadge, ErrorState, KeyValue, LoadingState, Notice, PageHeader, ReadingBadge, RiskBadge, SiteStatusBadge,
+  AIStatusBadge, DeviceStatusBadge, ErrorState, KeyValue, LoadingState, Notice, PageHeader, ReadingBadge, RiskBadge, SiteStatusBadge, SourceBadge, VerificationBadge,
 } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/overlays";
 import { Badge, Card, CardContent, CardHeader, CardTitle, Checkbox, Input } from "@/components/ui/primitives";
 import { useDetections, useDevices, useLive, useLocations, useSites } from "@/hooks/queries";
 import { formatDateTime } from "@/lib/format";
+import { useTranslation } from "@/lib/i18n";
 import { RISK_COLORS, RISK_LABEL, RISK_ORDER } from "@/lib/status";
 import type { BreedingSite, Device, Location } from "@/types";
 
@@ -49,6 +51,35 @@ function offset(lat: number, lng: number, index: number): [number, number] {
   return [lat + r * Math.sin(angle), lng + r * Math.cos(angle)];
 }
 
+/** Citizen reports get a distinct violet pin (a megaphone) instead of a risk-coloured circle. */
+function citizenIcon(level: keyof typeof RISK_COLORS, resolved: boolean, selected: boolean) {
+  const ring = resolved ? "#10b981" : RISK_COLORS[level];
+  const size = selected ? 34 : 28;
+  return L.divIcon({
+    className: "citizen-marker",
+    iconSize: [size, size],
+    iconAnchor: [size / 2, size],
+    popupAnchor: [0, -size + 4],
+    html: `<div style="width:${size}px;height:${size}px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#7c3aed;border:3px solid ${ring};box-shadow:0 2px 6px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center">`
+      + `<svg style="transform:rotate(45deg)" width="${size / 2}" height="${size / 2}" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg></div>`,
+  });
+}
+
+/** Opens and centres a site given by ?site= once the data has loaded (e.g. from a citizen report result). */
+function useFocusSite(items: BreedingSite[] | undefined, onFocus: (s: BreedingSite) => void) {
+  const [params] = useSearchParams();
+  const focusId = params.get("site");
+  const [done, setDone] = useState<string | null>(null);
+  useEffect(() => {
+    if (!focusId || done === focusId || !items) return;
+    const site = items.find((s) => s.id === focusId);
+    if (site) {
+      onFocus(site);
+      setDone(focusId);
+    }
+  }, [focusId, items, done, onFocus]);
+}
+
 const RECOMMEND: Record<string, string> = {
   critical: "Immediate action: empty and scrub containers today, notify local health office, re-inspect in 48 h.",
   high: "Empty, scrub and cover water sources within 24 h and check neighbouring containers.",
@@ -63,6 +94,8 @@ function SelectionPanel({ sel, onClose }: { sel: NonNullable<Selection>; onClose
   const readings = deviceId ? live.data?.devices[0]?.readings ?? [] : [];
   const history = (det.data?.items ?? []).filter((d) => (sel.kind === "site" ? d.site_id === sel.item.id : true)).slice(0, 5);
   const level = sel.kind === "site" ? sel.item.risk.level : null;
+  const { t, tx } = useTranslation();
+  const citizen = sel.kind === "site" ? sel.item.citizen : null;
 
   return (
     <Card>
@@ -79,8 +112,21 @@ function SelectionPanel({ sel, onClose }: { sel: NonNullable<Selection>; onClose
           {sel.kind === "site" ? (
             <>
               <KeyValue label="Site ID" value={sel.item.id} />
-              <KeyValue label="Source type" value={sel.item.category_label} />
-              <KeyValue label="Larvae status" value={sel.item.larvae_detected ? <Badge variant="danger">Detected · {sel.item.larva_count}</Badge> : <Badge variant="success">Not detected</Badge>} />
+              <KeyValue label={t("sites.th.source")} value={<SourceBadge source={sel.item.source} />} />
+              {citizen && (
+                <>
+                  <KeyValue label={t("sites.kv.trackingId")} value={<span className="font-mono">{citizen.tracking_id}</span>} />
+                  <KeyValue label={t("citizen.result.verification")} value={<VerificationBadge status={sel.item.verification_status} />} />
+                  <KeyValue label={t("sites.kv.aiStatus")} value={<AIStatusBadge status={citizen.ai_status} />} />
+                  {citizen.area_description && <KeyValue label={t("sites.kv.reportedArea")} value={citizen.area_description} />}
+                </>
+              )}
+              <KeyValue label="Source type" value={tx(`categories.${sel.item.category}`, sel.item.category_label)} />
+              <KeyValue label="Larvae status" value={sel.item.larvae_detected
+                ? (citizen && sel.item.verification_status !== "verified"
+                  ? <Badge variant="warning">{t("sites.larvaeSuspected", { count: sel.item.larva_count })}</Badge>
+                  : <Badge variant="danger">Detected · {sel.item.larva_count}</Badge>)
+                : <Badge variant="success">Not detected</Badge>} />
               <KeyValue label="Species" value={sel.item.species_name ? <i>{sel.item.species_name}</i> : "—"} />
               <KeyValue label="Status" value={<SiteStatusBadge status={sel.item.status} />} />
               <KeyValue label="Risk classification" value={<RiskBadge level={sel.item.risk.level} score={sel.item.risk.score} />} />
@@ -137,17 +183,26 @@ export default function MapPage() {
   const sites = useSites();
   const devices = useDevices();
   const { data: meta } = useLocations();
-  const [layers, setLayers] = useState({ devices: true, sites: true, resolved: true, zones: true });
+  const [layers, setLayers] = useState({ devices: true, sites: true, citizen: true, resolved: true, zones: true });
+  const { t, tx } = useTranslation();
   const [riskFilter, setRiskFilter] = useState("all");
   const [detection, setDetection] = useState("all");
   const [query, setQuery] = useState("");
   const [fly, setFly] = useState<[number, number, number] | null>(null);
   const [selected, setSelected] = useState<Selection>(null);
 
+  const focusSite = useCallback((s: BreedingSite) => {
+    setSelected({ kind: "site", item: s });
+    setFly([s.lat, s.lng, 15]);
+  }, []);
+  useFocusSite(sites.data?.items, focusSite);
+
   const visibleSites = useMemo(() => (sites.data?.items ?? []).filter((s) => {
     const resolved = s.status === "resolved" || s.status === "cleaned";
+    const citizen = s.source === "citizen_report";
+    if (citizen && !layers.citizen) return false;
     if (resolved && !layers.resolved) return false;
-    if (!resolved && !layers.sites) return false;
+    if (!citizen && !resolved && !layers.sites) return false;
     if (riskFilter !== "all" && s.risk.level !== riskFilter) return false;
     if (detection === "larvae" && !s.larvae_detected) return false;
     if (detection === "aedes" && !(s.species ?? "").startsWith("aedes")) return false;
@@ -189,10 +244,10 @@ export default function MapPage() {
       <PageHeader title="Geographic Surveillance & Risk Map" description="Monitoring devices and breeding sites across Bangladesh. Click a marker for details." />
       <div className="mb-4"><Notice tone="amber" icon={<MapPin />}><b>Demonstration environment.</b> Coordinates, devices and readings are simulated and do not represent real public-health surveillance data.</Notice></div>
       {err ? <ErrorState error={err} /> : (
-        <div className="grid gap-5 xl:grid-cols-[1fr_360px]">
+        <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
           <div className="space-y-4">
             <Card className="p-3">
-              <div className="grid gap-2 md:grid-cols-[1.4fr_1fr_1fr]">
+              <div className="grid gap-2 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]">
                 <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); search(); }}>
                   <div className="relative flex-1">
                     <Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" />
@@ -209,7 +264,7 @@ export default function MapPage() {
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-4 text-sm">
                 <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground"><Layers className="size-3.5" /> Layers</span>
-                {([["devices", "Monitoring devices"], ["sites", "Active breeding sites"], ["resolved", "Resolved / cleaned"], ["zones", "Risk zones"]] as const).map(([k, label]) => (
+                {([["devices", "Monitoring devices"], ["sites", "Active breeding sites"], ["citizen", t("map.citizenLayer")], ["resolved", "Resolved / cleaned"], ["zones", "Risk zones"]] as const).map(([k, label]) => (
                   <label key={k} className="flex items-center gap-1.5">
                     <Checkbox checked={layers[k]} onCheckedChange={(c) => setLayers((l) => ({ ...l, [k]: !!c }))} /> {label}
                   </label>
@@ -240,6 +295,24 @@ export default function MapPage() {
                   ))}
                   {visibleSites.map((s, i) => {
                     const resolved = s.status === "resolved" || s.status === "cleaned";
+                    if (s.source === "citizen_report" && s.citizen) {
+                      const c = s.citizen;
+                      const isSel = selected?.kind === "site" && selected.item.id === s.id;
+                      return (
+                        <Marker key={s.id} position={offset(s.lat, s.lng, i % 7)} icon={citizenIcon(s.risk.level, resolved, isSel)} zIndexOffset={isSel ? 1000 : 500}
+                          eventHandlers={{ click: () => setSelected({ kind: "site", item: s }) }}>
+                          <LTooltip>{c.tracking_id} · {t("source.citizen_report")}</LTooltip>
+                          <Popup>
+                            <b>{t("source.citizen_report")} · {c.tracking_id}</b><br />
+                            {s.location_name}{c.area_description ? ` · ${c.area_description}` : ""}<br />
+                            {tx(`categories.${s.category}`, s.category_label)}<br />
+                            {t("citizen.result.larvae")}: {s.larvae_detected ? t("sites.larvaeSuspected", { count: s.larva_count }) : t("sites.noLarvae")}<br />
+                            {t(`aiStatus.${c.ai_status}`)}<br />
+                            {t(`verification.${s.verification_status}`)}
+                          </Popup>
+                        </Marker>
+                      );
+                    }
                     return (
                       <CircleMarker key={s.id} center={offset(s.lat, s.lng, i % 7)} radius={resolved ? 6 : 6 + LEVEL_RANK[s.risk.level] * 2}
                         pathOptions={{ color: resolved ? "#10b981" : "#fff", weight: 2, fillColor: resolved ? "#d1fae5" : RISK_COLORS[s.risk.level], fillOpacity: 0.95 }}
@@ -258,6 +331,7 @@ export default function MapPage() {
               <div className="absolute bottom-3 left-3 z-[400] rounded-lg border bg-card/95 p-2.5 text-xs shadow-md">
                 <p className="mb-1 font-semibold">Legend</p>
                 {RISK_ORDER.map((r) => <p key={r} className="flex items-center gap-1.5"><span className="size-2.5 rounded-full" style={{ background: RISK_COLORS[r] }} />{RISK_LABEL[r]} risk site</p>)}
+                <p className="flex items-center gap-1.5"><span className="size-2.5 rotate-45 rounded-[50%_50%_50%_0] bg-violet-600" />{t("map.citizenLegend")}</p>
                 <p className="flex items-center gap-1.5"><span className="size-2.5 rounded-full border border-emerald-500 bg-emerald-100" />Resolved site</p>
                 <p className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-blue-600" />Device online</p>
                 <p className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-slate-500" />Device offline</p>

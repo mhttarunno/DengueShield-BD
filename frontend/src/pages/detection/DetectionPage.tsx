@@ -118,7 +118,7 @@ export default function DetectionPage() {
             <div className="grid gap-3 sm:grid-cols-3">
               <Select ariaLabel="Area" value={area} onValueChange={setArea} options={[{ value: "all", label: "All areas" }, ...(meta?.areas ?? []).map((a) => ({ value: a, label: a }))]} />
               <Select ariaLabel="Larvae" value={larvae} onValueChange={setLarvae} options={[{ value: "all", label: "Larvae: any" }, { value: "yes", label: "Larvae detected" }, { value: "no", label: "No larvae" }]} />
-              <Select ariaLabel="Source" value={source} onValueChange={setSource} options={[{ value: "all", label: "All sources" }, { value: "device_camera", label: "Device camera" }, { value: "field_inspection", label: "Field inspection" }, { value: "user_upload", label: "User upload" }]} />
+              <Select ariaLabel="Source" value={source} onValueChange={setSource} options={[{ value: "all", label: "All sources" }, { value: "device_camera", label: "Device camera" }, { value: "field_inspection", label: "Field inspection" }, { value: "user_upload", label: "User upload" }, { value: "citizen_report", label: "Citizen report" }]} />
             </div>
           </Card>
 

@@ -55,10 +55,10 @@ export function RiskCalculator() {
                 options={[{ value: "none", label: "None identified" }, ...(species ?? []).map((s) => ({ value: s.key, label: s.name }))]} />
             </div>
           </div>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-3">
             {([["larvae_present", "Larvae present"], ["shaded", "Shaded"], ["covered", "Covered"]] as const).map(([k, label]) => (
               <label key={k} className="flex items-center justify-between gap-2 rounded-lg border p-2.5 text-sm">
-                {label}<Switch checked={input[k]} onCheckedChange={(v) => set(k, v)} />
+                <span className="min-w-0">{label}</span><Switch className="shrink-0" checked={input[k]} onCheckedChange={(v) => set(k, v)} />
               </label>
             ))}
           </div>

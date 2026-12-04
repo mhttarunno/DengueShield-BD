@@ -11,7 +11,7 @@
   --card-foreground: #0f1f17;
   --muted: #eef3f0;
   --muted-foreground: #5b6b63;
-  --border: #e1e9e4;
+  --border: #d9e3dd;
   --input: #d6e0da;
   --primary: #146c43;
   --primary-foreground: #ffffff;
@@ -35,7 +35,7 @@
   --card-foreground: #e4eee8;
   --muted: #17251f;
   --muted-foreground: #93a79c;
-  --border: #213229;
+  --border: #26392f;
   --input: #2a3d33;
   --primary: #1f9d63;
   --primary-foreground: #ffffff;
@@ -71,7 +71,7 @@
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 2px);
   --radius-sm: calc(var(--radius) - 4px);
-  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-sans: "Inter", "Segoe UI", "Noto Sans Bengali", "Nirmala UI", system-ui, -apple-system, sans-serif;
 }
 
 @layer base {
@@ -93,6 +93,88 @@
     outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
+  /* Bengali script: conjuncts and vowel signs need extra vertical room, and wide words must wrap. */
+  html[lang="bn"] body {
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+  }
+  html[lang="bn"] .tracking-widest,
+  html[lang="bn"] .tracking-wider,
+  html[lang="bn"] .uppercase {
+    letter-spacing: 0;
+    text-transform: none;
+  }
+}
+
+/* ---------- Motion (dependency-free, driven by Radix data-state) ---------- */
+@keyframes ds-fade-in { from { opacity: 0; } }
+@keyframes ds-fade-out { to { opacity: 0; } }
+@keyframes ds-pop-in { from { opacity: 0; scale: 0.96; } }
+@keyframes ds-pop-out { to { opacity: 0; scale: 0.97; } }
+@keyframes ds-from-right { from { translate: 100% 0; } }
+@keyframes ds-to-right { to { translate: 100% 0; } }
+@keyframes ds-from-left { from { translate: -100% 0; } }
+@keyframes ds-to-left { to { translate: -100% 0; } }
+@keyframes ds-rise { from { opacity: 0; translate: 0 6px; } }
+@keyframes ds-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+.ds-overlay[data-state="open"] { animation: ds-fade-in 180ms ease-out; }
+.ds-overlay[data-state="closed"] { animation: ds-fade-out 140ms ease-in; }
+.ds-pop[data-state="open"] { animation: ds-pop-in 180ms cubic-bezier(0.16, 1, 0.3, 1); }
+.ds-pop[data-state="closed"] { animation: ds-pop-out 120ms ease-in; }
+.ds-sheet-right[data-state="open"] { animation: ds-from-right 260ms cubic-bezier(0.16, 1, 0.3, 1); }
+.ds-sheet-right[data-state="closed"] { animation: ds-to-right 180ms ease-in; }
+.ds-sheet-left[data-state="open"] { animation: ds-from-left 260ms cubic-bezier(0.16, 1, 0.3, 1); }
+.ds-sheet-left[data-state="closed"] { animation: ds-to-left 180ms ease-in; }
+.ds-tab[data-state="active"] { animation: ds-fade-in 200ms ease-out; }
+.ds-menu { transform-origin: var(--radix-popper-transform-origin); }
+.ds-menu[data-state="open"],
+.ds-menu[data-state="delayed-open"],
+.ds-menu[data-state="instant-open"] { animation: ds-pop-in 140ms cubic-bezier(0.16, 1, 0.3, 1); }
+.ds-menu[data-state="closed"] { animation: ds-pop-out 100ms ease-in; }
+
+/* Loading skeleton: a soft moving sheen instead of a blink. */
+.ds-skeleton {
+  background: linear-gradient(90deg, var(--muted) 25%, color-mix(in oklab, var(--muted) 55%, var(--card)) 50%, var(--muted) 75%);
+  background-size: 200% 100%;
+  animation: ds-shimmer 1.6s ease-in-out infinite;
+}
+
+/* Cards: defined edge, soft two-layer shadow, a quick rise on entry with a short stagger between siblings.
+   "backwards" fill only applies before the animation runs, so it never overrides hover transforms afterwards. */
+@layer components {
+.ds-card {
+  box-shadow: 0 1px 2px rgba(16, 40, 28, 0.05), 0 2px 8px -4px rgba(16, 40, 28, 0.08);
+  transition: box-shadow 200ms ease, border-color 200ms ease;
+  animation: ds-rise 320ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+.ds-card:nth-child(2) { animation-delay: 30ms; }
+.ds-card:nth-child(3) { animation-delay: 60ms; }
+.ds-card:nth-child(4) { animation-delay: 90ms; }
+.ds-card:nth-child(5) { animation-delay: 120ms; }
+.ds-card:nth-child(n + 6) { animation-delay: 150ms; }
+.dark .ds-card { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 2px 8px -4px rgba(0, 0, 0, 0.4); }
+@media (hover: hover) {
+  .ds-card:hover { box-shadow: 0 1px 2px rgba(16, 40, 28, 0.05), 0 6px 18px -8px rgba(16, 40, 28, 0.16); }
+  .dark .ds-card:hover { border-color: color-mix(in oklab, var(--border) 70%, var(--foreground) 12%); }
+}
+}
+
+/* Interactive cards: a small lift on hover, never on touch-only devices. */
+@media (hover: hover) {
+  .ds-lift { transition: box-shadow 200ms ease, translate 200ms ease, border-color 200ms ease; }
+  .ds-lift:hover { translate: 0 -2px; box-shadow: 0 8px 24px -12px rgba(16, 40, 28, 0.25); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .ds-lift:hover { translate: none; }
 }
 
 /* Thin scrollbars */

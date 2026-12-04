@@ -19,15 +19,15 @@ export function DialogContent({
 }: ComponentProps<typeof DialogPrimitive.Content> & { side?: "left" | "right" }) {
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] data-[state=open]:animate-in" />
+      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] ds-overlay" />
       <DialogPrimitive.Content
         className={cn(
           "fixed z-50 flex flex-col border bg-card shadow-2xl outline-none",
           side === "left"
-            ? "inset-y-0 left-0 w-72 max-w-[85vw]"
+            ? "ds-sheet-left inset-y-0 left-0 w-72 max-w-[85vw]"
             : side === "right"
-              ? "inset-y-0 right-0 w-full max-w-xl"
-              : "left-1/2 top-1/2 max-h-[90vh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-xl",
+              ? "ds-sheet-right inset-y-0 right-0 w-full max-w-xl"
+              : "ds-pop left-1/2 top-1/2 max-h-[90vh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-xl",
           className,
         )}
         {...p}
@@ -59,7 +59,7 @@ export function DropdownMenuContent({ className, align = "end", ...p }: Componen
       <DropdownPrimitive.Content
         align={align}
         sideOffset={6}
-        className={cn("z-50 min-w-48 overflow-hidden rounded-lg border bg-card p-1 text-card-foreground shadow-lg", className)}
+        className={cn("ds-menu z-50 min-w-48 overflow-hidden rounded-lg border bg-card p-1 text-card-foreground shadow-lg", className)}
         {...p}
       />
     </DropdownPrimitive.Portal>
@@ -87,7 +87,7 @@ export function Tooltip({ content, children, side = "top" }: { content: ReactNod
     <TooltipPrimitive.Root>
       <TooltipPrimitive.Trigger asChild>{children}</TooltipPrimitive.Trigger>
       <TooltipPrimitive.Portal>
-        <TooltipPrimitive.Content side={side} sideOffset={6} className="z-50 max-w-xs rounded-md bg-foreground px-2.5 py-1.5 text-xs text-background shadow-md">
+        <TooltipPrimitive.Content side={side} sideOffset={6} className="ds-menu z-50 max-w-xs rounded-md bg-foreground px-2.5 py-1.5 text-xs text-background shadow-md">
           {content}
           <TooltipPrimitive.Arrow className="fill-foreground" />
         </TooltipPrimitive.Content>
@@ -105,13 +105,13 @@ export function Select({
     <SelectPrimitive.Root value={value} onValueChange={onValueChange} disabled={disabled}>
       <SelectPrimitive.Trigger
         aria-label={ariaLabel}
-        className={cn("flex h-9 w-full items-center justify-between gap-2 rounded-md border border-input bg-card px-3 text-sm shadow-xs focus-visible:outline-2 focus-visible:outline-ring data-[placeholder]:text-muted-foreground", className)}
+        className={cn("flex h-9 w-full cursor-pointer items-center justify-between gap-2 rounded-md border border-input bg-card px-3 text-sm shadow-xs transition-[border-color,box-shadow] duration-150 hover:border-foreground/25 focus-visible:outline-2 focus-visible:outline-ring data-[placeholder]:text-muted-foreground", className)}
       >
         <span className="truncate"><SelectPrimitive.Value placeholder={placeholder} /></span>
         <SelectPrimitive.Icon><ChevronDown className="size-4 opacity-60" /></SelectPrimitive.Icon>
       </SelectPrimitive.Trigger>
       <SelectPrimitive.Portal>
-        <SelectPrimitive.Content position="popper" sideOffset={4} className="z-50 max-h-72 min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-lg border bg-card shadow-lg">
+        <SelectPrimitive.Content position="popper" sideOffset={4} className="ds-menu z-50 max-h-72 min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-lg border bg-card shadow-lg">
           <SelectPrimitive.Viewport className="p-1">
             {options.map((o) => (
               <SelectPrimitive.Item
@@ -138,13 +138,13 @@ export function TabsList({ className, ...p }: ComponentProps<typeof TabsPrimitiv
 export function TabsTrigger({ className, ...p }: ComponentProps<typeof TabsPrimitive.Trigger>) {
   return (
     <TabsPrimitive.Trigger
-      className={cn("inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground transition-all data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-sm [&_svg]:size-4", className)}
+      className={cn("inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground transition-[color,background-color,box-shadow] duration-200 hover:text-foreground data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-sm [&_svg]:size-4", className)}
       {...p}
     />
   );
 }
 export function TabsContent({ className, ...p }: ComponentProps<typeof TabsPrimitive.Content>) {
-  return <TabsPrimitive.Content className={cn("mt-4 outline-none", className)} {...p} />;
+  return <TabsPrimitive.Content className={cn("ds-tab mt-4 outline-none", className)} {...p} />;
 }
 
 /* ---------- Accordion ---------- */

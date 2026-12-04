@@ -1,9 +1,11 @@
 import { PanelLeftClose, PanelLeftOpen, ShieldCheck } from "lucide-react";
+import { motion } from "motion/react";
 import { NavLink } from "react-router-dom";
 import { Tooltip } from "@/components/ui/overlays";
 import { useAlerts, useHealth } from "@/hooks/queries";
+import { useTranslation } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { NAV } from "./nav";
+import { NAV, groupLabel, navLabel } from "./nav";
 
 export function Logo({ collapsed }: { collapsed?: boolean }) {
   return (
@@ -21,13 +23,15 @@ export function Logo({ collapsed }: { collapsed?: boolean }) {
 export function SidebarNav({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: () => void }) {
   const { data: alerts } = useAlerts({ limit: 1 });
   const unread = alerts?.unread ?? 0;
+  const { t, num } = useTranslation();
   return (
-    <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4 scroll-thin" aria-label="Main navigation">
+    <nav className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-3 py-4 scroll-thin" aria-label={t("nav.mainNav")}>
       {NAV.map((group) => (
-        <div key={group.label}>
-          {!collapsed && <p className="mb-1.5 px-3 text-[10px] font-semibold uppercase tracking-widest text-sidebar-foreground/45">{group.label}</p>}
+        <div key={group.key}>
+          {!collapsed && <p className="mb-1.5 px-3 text-[10px] font-semibold uppercase tracking-widest text-sidebar-foreground/45">{t(groupLabel(group))}</p>}
           <ul className="space-y-0.5">
             {group.items.map((item) => {
+              const label = t(navLabel(item));
               const link = (
                 <NavLink
                   to={item.to}
@@ -43,19 +47,19 @@ export function SidebarNav({ collapsed, onNavigate }: { collapsed: boolean; onNa
                 >
                   {({ isActive }) => (
                     <>
-                      {isActive && <span className="absolute inset-y-1.5 left-0 w-1 rounded-r-full bg-emerald-400" />}
+                      {isActive && <motion.span layoutId="nav-active" className="absolute inset-y-1.5 left-0 w-1 rounded-r-full bg-emerald-400" transition={{ type: "spring", bounce: 0.2, duration: 0.4 }} />}
                       <item.icon className={cn("size-[18px] shrink-0", isActive && "text-emerald-400")} />
-                      {!collapsed && <span className="truncate">{item.label}</span>}
+                      {!collapsed && <span className="truncate">{label}</span>}
                       {item.to === "/alerts" && unread > 0 && (
                         <span className={cn("rounded-full bg-red-500 text-[10px] font-bold text-white", collapsed ? "absolute right-1 top-1 size-2" : "ml-auto px-1.5 py-0.5")}>
-                          {!collapsed && (unread > 99 ? "99+" : unread)}
+                          {!collapsed && (unread > 99 ? `${num(99)}+` : num(unread))}
                         </span>
                       )}
                     </>
                   )}
                 </NavLink>
               );
-              return <li key={item.to}>{collapsed ? <Tooltip content={item.label} side="right">{link}</Tooltip> : link}</li>;
+              return <li key={item.to}>{collapsed ? <Tooltip content={label} side="right">{link}</Tooltip> : link}</li>;
             })}
           </ul>
         </div>
@@ -66,35 +70,37 @@ export function SidebarNav({ collapsed, onNavigate }: { collapsed: boolean; onNa
 
 export function ConnectionStatus({ collapsed }: { collapsed?: boolean }) {
   const { data, isError } = useHealth();
+  const { t } = useTranslation();
   const ok = !!data && !isError;
   return (
-    <Tooltip content={ok ? `API connected · ${data!.version} · sensors: ${data!.providers.sensors}` : "Backend API unreachable"} side="right">
+    <Tooltip content={ok ? t("sidebar.connectedTip", { version: data!.version, sensors: data!.providers.sensors }) : t("sidebar.unreachableTip")} side="right">
       <div className={cn("flex items-center gap-2 rounded-lg bg-white/5 px-3 py-2 text-xs text-sidebar-foreground/80", collapsed && "justify-center px-0")}>
         <span className="relative flex size-2.5">
           {ok && <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-60" />}
           <span className={cn("relative inline-flex size-2.5 rounded-full", ok ? "bg-emerald-400" : "bg-red-500")} />
         </span>
-        {!collapsed && <span>{ok ? "System online · Simulation" : "API disconnected"}</span>}
+        {!collapsed && <span>{ok ? t("sidebar.online") : t("sidebar.offline")}</span>}
       </div>
     </Tooltip>
   );
 }
 
 export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
+  const { t } = useTranslation();
   return (
-    <aside className={cn("hidden h-full shrink-0 flex-col bg-sidebar text-sidebar-foreground transition-[width] duration-300 lg:flex", collapsed ? "w-[72px]" : "w-64")}>
-      <div className={cn("flex h-16 items-center border-b border-white/10 px-4", collapsed && "justify-center px-0")}>
+    <aside className={cn("hidden h-dvh shrink-0 flex-col overflow-hidden whitespace-nowrap bg-sidebar text-sidebar-foreground transition-[width] duration-300 ease-out lg:flex", collapsed ? "w-[72px]" : "w-64")}>
+      <div className={cn("flex h-16 shrink-0 items-center border-b border-white/10 px-4", collapsed && "justify-center px-0")}>
         <Logo collapsed={collapsed} />
       </div>
       <SidebarNav collapsed={collapsed} />
-      <div className="space-y-2 border-t border-white/10 p-3">
+      <div className="shrink-0 space-y-2 border-t border-white/10 p-3">
         <ConnectionStatus collapsed={collapsed} />
         <button
           onClick={onToggle}
           className={cn("flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-xs text-sidebar-foreground/70 hover:bg-white/5 hover:text-white", collapsed && "justify-center px-0")}
-          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          aria-label={collapsed ? t("sidebar.expand") : t("sidebar.collapse")}
         >
-          {collapsed ? <PanelLeftOpen className="size-4" /> : <><PanelLeftClose className="size-4" /> Collapse sidebar</>}
+          {collapsed ? <PanelLeftOpen className="size-4" /> : <><PanelLeftClose className="size-4" /> {t("sidebar.collapse")}</>}
         </button>
       </div>
     </aside>

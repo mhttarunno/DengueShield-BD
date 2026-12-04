@@ -43,7 +43,10 @@ def analyze(payload: AnalyzeRequest):
     upload = uploads.get_upload(payload.upload_id)
     if not upload:
         raise HTTPException(404, f"Upload {payload.upload_id} not found or expired. Please upload the image again.")
-    return vision.run_analysis(upload, payload.analysis_type, payload.location_id)
+    try:
+        return vision.run_analysis(upload, payload.analysis_type, payload.location_id)
+    except vision.AnalyzerUnavailableError as e:
+        raise HTTPException(503, f"{e} Please try again later.")
 
 
 @detection_router.get("/analyses/{analysis_id}", response_model=AnalysisResult, summary="Fetch a previous analysis")

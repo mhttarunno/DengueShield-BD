@@ -23,6 +23,10 @@ from app.utils.helpers import stable_random, utcnow
 SEASONALITY = {1: 0.2, 2: 0.15, 3: 0.2, 4: 0.3, 5: 0.45, 6: 0.65, 7: 0.85, 8: 1.0, 9: 1.0, 10: 0.9, 11: 0.6, 12: 0.4}
 HISTORY_DAYS = 180
 
+# How each seed site entered the system. Sites with a monitoring device were flagged by IoT
+# sensors; a few were first flagged by (simulated) image analysis; the rest were logged manually.
+AI_DETECTED_SEED_SITES = {"BS-1007", "BS-1015"}
+
 
 class DemoStore:
     def __init__(self, seed: int) -> None:
@@ -55,6 +59,11 @@ class DemoStore:
                 rec["history"].append({"timestamp": rec["last_inspected"], "action": rec["status"], "note": "Containers emptied and scrubbed.", "by": "Demo Inspector"})
             if rec["status"] == "follow_up":
                 rec["history"].append({"timestamp": rec["last_inspected"], "action": "follow_up", "note": "Re-inspection required within 7 days.", "by": "Demo Inspector"})
+            rec["source"] = "iot_detected" if rec["device_id"] else "ai_detected" if rec["id"] in AI_DETECTED_SEED_SITES else "manual"
+            if rec["source"] == "ai_detected":
+                rec["history"][0]["note"] = "Site registered from an image analysis result (simulated)."
+            rec["verification_status"] = "verified"  # seed sites have been inspected by a field officer
+            rec["citizen"] = None
             self.sites[rec["id"]] = rec
 
         self.detections: list[dict] = self._generate_detections(now)
@@ -64,6 +73,11 @@ class DemoStore:
         self.uploads: "OrderedDict[str, dict]" = OrderedDict()
         self.analyses: dict[str, dict] = {}
         self.device_counter = 100
+        # Citizen crowdsourced reports: tracking ID -> site ID, plus reporter contact details.
+        # Contacts are kept apart from site records and are never returned by any API response.
+        self.citizen_counter = 10000
+        self.citizen_reports: dict[str, str] = {}
+        self.citizen_contacts: dict[str, dict] = {}
         # Alerts are seeded by the alerts service (needs risk + sensor services).
 
     def _generate_detections(self, now: datetime) -> list[dict]:
@@ -135,6 +149,16 @@ class DemoStore:
     def next_detection_id(self) -> str:
         self.detection_counter += 1
         return f"DET-{self.detection_counter:05d}"
+
+    def next_tracking_id(self) -> str:
+        self.citizen_counter += 1
+        return f"CR-{self.citizen_counter}"
+
+    def next_site_id(self) -> str:
+        n = 1000 + len(self.sites) + 1
+        while f"BS-{n}" in self.sites:
+            n += 1
+        return f"BS-{n}"
 
     def next_alert_id(self) -> str:
         self.alert_counter += 1

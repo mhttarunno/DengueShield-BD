@@ -8,7 +8,9 @@
     <title>DengueShield BD</title>
     <script>
       try {
-        var t = JSON.parse(localStorage.getItem("dsb-settings") || "{}").theme || "light";
+        var s = JSON.parse(localStorage.getItem("dsb-settings") || "{}");
+        var t = s.theme || "light";
+        if (s.language === "bn") document.documentElement.lang = "bn";
         if (t === "dark" || (t === "system" && matchMedia("(prefers-color-scheme: dark)").matches)) document.documentElement.classList.add("dark");
       } catch (e) {}
     </script>

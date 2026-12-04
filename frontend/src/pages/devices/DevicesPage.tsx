@@ -19,10 +19,10 @@ export function batteryColor(b: number) {
 function DeviceCard({ d, onEdit, onRemove }: { d: Device; onEdit: () => void; onRemove: () => void }) {
   const navigate = useNavigate();
   return (
-    <Card className="flex flex-col p-4 transition-shadow hover:shadow-md">
+    <Card className="flex flex-col p-4">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <Link to={`/devices/${d.id}`} className="block truncate font-medium hover:text-primary">{d.name}</Link>
+          <Link to={`/devices/${d.id}`} className="block font-medium [overflow-wrap:anywhere] hover:text-primary">{d.name}</Link>
           <p className="text-xs text-muted-foreground">{d.id} · {d.type_label.split(" (")[0]}</p>
         </div>
         <DropdownMenu>

@@ -3,8 +3,9 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { toast } from "sonner";
 import { useSettings } from "@/context/settings";
 import { errorMessage } from "@/lib/api";
+import { useTranslation } from "@/lib/i18n";
 import { api } from "@/services/api";
-import type { DeviceInput, DeviceUpdateInput, ReportFilters, RiskScoreInput, SiteAction, SiteCreateInput } from "@/types";
+import type { CitizenReportInput, DeviceInput, DeviceUpdateInput, ReportFilters, RiskScoreInput, SiteAction, SiteCreateInput } from "@/types";
 
 type P = Record<string, string | number | boolean | undefined | null>;
 
@@ -72,7 +73,14 @@ export function useAlerts(params?: P) {
   return useQuery({ queryKey: ["alerts", params], queryFn: () => api.alerts(params), refetchInterval: interval, placeholderData: keepPreviousData });
 }
 
-export const useSuggestions = () => useQuery({ queryKey: ["suggestions"], queryFn: api.suggestions, staleTime: Infinity });
+export function useSuggestions() {
+  const { lang } = useTranslation();
+  return useQuery({ queryKey: ["suggestions", lang], queryFn: () => api.suggestions(lang), staleTime: Infinity });
+}
+
+/** Look up a citizen report by tracking ID (only runs when an ID is given). */
+export const useTrackReport = (trackingId: string | null) =>
+  useQuery({ queryKey: ["citizen-report", trackingId], queryFn: () => api.trackCitizenReport(trackingId!), enabled: !!trackingId, retry: false });
 export const useReportTypes = () => useQuery({ queryKey: ["report-types"], queryFn: api.reportTypes, staleTime: Infinity });
 export const useReport = (f: ReportFilters) =>
   useQuery({ queryKey: ["report", f], queryFn: () => api.report(f), placeholderData: keepPreviousData });
@@ -81,6 +89,7 @@ export const useReport = (f: ReportFilters) =>
 
 export function useAlertMutations() {
   const qc = useQueryClient();
+  const { t } = useTranslation();
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ["alerts"] });
     qc.invalidateQueries({ queryKey: ["dashboard"] });
@@ -93,7 +102,7 @@ export function useAlertMutations() {
   const markAll = useMutation({
     mutationFn: api.markAllAlerts,
     onSuccess: (r) => {
-      toast.success(`${r.updated} alert(s) marked as read`);
+      toast.success(t("notify.alertsMarked", { count: r.updated }));
       refresh();
     },
     onError: (e) => toast.error(errorMessage(e)),
@@ -103,15 +112,17 @@ export function useAlertMutations() {
 
 export function useSiteMutations() {
   const qc = useQueryClient();
+  const { t } = useTranslation();
   const refresh = (id: string) => {
     qc.invalidateQueries({ queryKey: ["sites"] });
     qc.invalidateQueries({ queryKey: ["site", id] });
     qc.invalidateQueries({ queryKey: ["dashboard"] });
+    qc.invalidateQueries({ queryKey: ["citizen-report"] });
   };
   const action = useMutation({
     mutationFn: ({ id, action, note }: { id: string; action: SiteAction; note?: string }) => api.siteAction(id, action, note),
     onSuccess: (s, v) => {
-      toast.success(`${s.id} marked as ${v.action.replace("_", " ")}`);
+      toast.success(t("notify.markedAs", { id: s.id, action: t(`sites.actionNames.${v.action}`) }));
       refresh(s.id);
     },
     onError: (e) => toast.error(errorMessage(e)),
@@ -119,7 +130,7 @@ export function useSiteMutations() {
   const note = useMutation({
     mutationFn: ({ id, note }: { id: string; note: string }) => api.siteNote(id, note),
     onSuccess: (s) => {
-      toast.success("Inspection note added");
+      toast.success(t("notify.noteAdded"));
       refresh(s.id);
     },
     onError: (e) => toast.error(errorMessage(e)),
@@ -127,7 +138,7 @@ export function useSiteMutations() {
   const create = useMutation({
     mutationFn: (body: SiteCreateInput) => api.createSite(body),
     onSuccess: (s) => {
-      toast.success(`Breeding site ${s.id} registered`);
+      toast.success(t("notify.siteRegistered", { id: s.id }));
       refresh(s.id);
     },
     onError: (e) => toast.error(errorMessage(e)),
@@ -168,4 +179,24 @@ export function useDeviceMutations() {
     onError: (e) => toast.error(errorMessage(e)),
   });
   return { create, update, remove };
+}
+
+/**
+ * Submit a citizen breeding-site report. On success the new site, its alert and the dashboard
+ * figures are refreshed everywhere: breeding sites + map (["sites"]), alerts + bell (["alerts"]),
+ * overview + activity feed (["dashboard"]), detection history and analytics.
+ */
+export function useCitizenReport() {
+  const qc = useQueryClient();
+  const { t } = useTranslation();
+  return useMutation({
+    mutationFn: ({ input, onProgress }: { input: CitizenReportInput; onProgress?: (pct: number) => void }) =>
+      api.submitCitizenReport(input, onProgress),
+    onSuccess: (r) => {
+      toast.success(t("notify.reportSubmitted", { id: r.tracking_id }));
+      for (const key of ["sites", "alerts", "dashboard", "detections", "analytics", "citizen-report"]) {
+        qc.invalidateQueries({ queryKey: [key] });
+      }
+    },
+  });
 }

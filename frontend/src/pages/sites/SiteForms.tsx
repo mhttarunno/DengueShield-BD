@@ -5,18 +5,20 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Select } from "@/components/ui/overlays";
 import { Checkbox, Input, Label, Switch, Textarea } from "@/components/ui/primitives";
 import { useLocations, useSiteCategories, useSiteMutations, useSpecies } from "@/hooks/queries";
-
-const noteSchema = z.object({ note: z.string().trim().min(2, "Write at least 2 characters").max(500, "Keep notes under 500 characters") });
+import { useTranslation } from "@/lib/i18n";
+import { useMemo } from "react";
 
 export function NoteForm({ siteId }: { siteId: string }) {
   const { note } = useSiteMutations();
-  const form = useForm<z.infer<typeof noteSchema>>({ resolver: zodResolver(noteSchema), defaultValues: { note: "" } });
+  const { t } = useTranslation();
+  const noteSchema = useMemo(() => z.object({ note: z.string().trim().min(2, t("notes.min")).max(500, t("notes.max")) }), [t]);
+  const form = useForm<{ note: string }>({ resolver: zodResolver(noteSchema), defaultValues: { note: "" } });
   return (
     <form className="space-y-2" onSubmit={form.handleSubmit((v) => note.mutate({ id: siteId, note: v.note }, { onSuccess: () => form.reset() }))}>
-      <Label htmlFor="note">Add inspection note</Label>
-      <Textarea id="note" placeholder="e.g. Container emptied; owner advised to cover the tank." {...form.register("note")} aria-invalid={!!form.formState.errors.note} />
+      <Label htmlFor="note">{t("notes.label")}</Label>
+      <Textarea id="note" placeholder={t("notes.placeholder")} {...form.register("note")} aria-invalid={!!form.formState.errors.note} />
       {form.formState.errors.note && <p className="text-xs text-red-600">{form.formState.errors.note.message}</p>}
-      <Button type="submit" size="sm" disabled={note.isPending}>{note.isPending ? "Saving…" : "Save note"}</Button>
+      <Button type="submit" size="sm" disabled={note.isPending}>{note.isPending ? "…" : t("notes.save")}</Button>
     </form>
   );
 }

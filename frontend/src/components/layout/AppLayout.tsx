@@ -12,16 +12,16 @@ export function AppLayout() {
   const { pathname } = useLocation();
   useAlertNotifier();
   return (
-    <div className="flex h-full overflow-hidden">
+    <div className="flex h-dvh overflow-hidden">
       <Sidebar collapsed={settings.sidebarCollapsed} onToggle={() => update({ sidebarCollapsed: !settings.sidebarCollapsed })} />
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <Topbar />
-        <main id="main" className="flex-1 overflow-y-auto scroll-thin">
+        <main id="main" className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain scroll-thin">
           <AnimatePresence mode="wait">
             <motion.div
               key={pathname}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.18 }}
               className="mx-auto w-full max-w-[1600px] p-4 md:p-6"

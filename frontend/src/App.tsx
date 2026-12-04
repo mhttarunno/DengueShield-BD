@@ -12,6 +12,7 @@ const MapPage = lazy(() => import("@/pages/map/MapPage"));
 const Analytics = lazy(() => import("@/pages/analytics/AnalyticsPage"));
 const Alerts = lazy(() => import("@/pages/alerts/AlertsPage"));
 const Assistant = lazy(() => import("@/pages/assistant/AssistantPage"));
+const CitizenReport = lazy(() => import("@/pages/report-site/CitizenReportPage"));
 const Prevention = lazy(() => import("@/pages/prevention/PreventionPage"));
 const Reports = lazy(() => import("@/pages/reports/ReportsPage"));
 const Devices = lazy(() => import("@/pages/devices/DevicesPage"));
@@ -33,6 +34,7 @@ export default function App() {
         <Route path="analytics" element={<Analytics />} />
         <Route path="alerts" element={<Alerts />} />
         <Route path="assistant" element={<Assistant />} />
+        <Route path="report-site" element={<CitizenReport />} />
         <Route path="prevention" element={<Prevention />} />
         <Route path="reports" element={<Reports />} />
         <Route path="devices" element={<Devices />} />

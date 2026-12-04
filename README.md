@@ -12,16 +12,18 @@ DengueShield BD shows how IoT sensors, computer vision and a public-health knowl
 
 | Area | What it does (simulated) |
 |---|---|
-| **Overview Dashboard** | Network-wide stats with trends, live environment strip, risk distribution, recent activity, quick actions |
+| **Overview Dashboard** | Six linked KPI cards, a "Needs attention" panel built from current records, and charts with a 7 / 30 / 90-day filter (detection trend, risk mix, location hotspots, species, environmental trends). Also intervention progress, device health and recent activity |
 | **Live IoT Monitoring** | Per-device readings (water pH, temperature, turbidity, depth, stagnation, air temperature, humidity, rainfall, light, UV, soil moisture…) with sparklines, thresholds, history charts and pause/resume |
 | **Water Quality** | Water-quality index shown **separately** from breeding suitability. Clear water can still host *Aedes* larvae |
 | **AI Detection** | Larvae, species and container detection history; species reference that labels only *Aedes aegypti* and *Aedes albopictus* as dengue vectors |
 | **Image Analysis** | Drag-and-drop upload with type, magic-byte and size validation; larvae, species, container or combined analysis; annotated bounding boxes; PDF report |
-| **Breeding Sites** | Filterable site registry, risk-factor explanation, inspected/cleaned/resolved/follow-up actions, inspection notes, register a new site |
-| **Geographic Surveillance** | Leaflet/OpenStreetMap map with device and site markers, risk zones, filters and a regional summary |
+| **Citizen Reporting** | Mobile-first form at `/report-site`: optional photo (camera or gallery), 10 source categories, GPS or manual area, optional contact details kept private. Returns a tracking ID (`CR-10001`…), a simulated AI assessment, a preliminary risk and bilingual advice. Reports can be tracked through Submitted → Under Review → Inspection → Resolved |
+| **Bilingual UI (English / বাংলা)** | Compact `EN \| বাংলা` toggle in the top bar (also in Settings), saved in the browser. Navigation, dashboard, breeding sites, prevention, settings, citizen reporting, the assistant, emergency numbers and notifications are translated, with Bengali digits and the Noto Sans Bengali font |
+| **Breeding Sites** | Filterable site registry with source badges (Citizen Report, IoT Detected, AI Detected, Manually Registered), risk-factor explanation, inspected/cleaned/resolved/follow-up actions, citizen-report verification (review/verify/close), inspection notes, register a new site |
+| **Geographic Surveillance** | Leaflet/OpenStreetMap map with device and site markers, distinct citizen-report pins and layer, risk zones, filters and a regional summary. `/map?site=ID` opens a site |
 | **Environmental Analytics** | About ten charts (trends, species, sources, risk, locations, monthly seasonality, device activity) plus an interactive risk-score calculator |
-| **Alerts** | Severity and type filters, read/unread, mark all read, live simulated alerts with toast notifications |
-| **AI Health Assistant** | Chat about dengue, prevention and symptoms. It understands site IDs (`BS-1008`), device IDs (`DSB-DHK-005`), live readings and alerts. Shows sources and emergency warning signs |
+| **Alerts** | Priority view ("Act now" → "To review" → "Already read") or newest first, highlighted recommended actions, severity/type/area filters, read/unread, live simulated alerts with toast notifications |
+| **AI Health Assistant** | Chat about dengue, prevention and symptoms in English or Bengali. It understands site IDs (`BS-1008`), device IDs (`DSB-DHK-005`), live readings and alerts. Shows sources and emergency numbers (999, 16263) |
 | **Prevention & Awareness** | Education, daily and weekly household checklists (saved locally), inspection guide, FAQ |
 | **Reports** | Six report types with date, area and device filters; CSV (server) and PDF (client) export |
 | **Device Management** | Add, edit and remove demo devices; detail page with connectivity, battery and activity |
@@ -34,6 +36,17 @@ The interface also has a collapsible sidebar, a mobile drawer, a global search (
 **Frontend**: React 19, TypeScript, Vite, Tailwind CSS v4, Radix UI primitives (shadcn-style components), Motion, Lucide icons, Recharts, React Router, TanStack Query, React Hook Form + Zod, Leaflet / React-Leaflet, jsPDF, Sonner.
 
 **Backend**: Python 3.12+, FastAPI, Pydantic v2, pydantic-settings, Uvicorn. Data lives in memory; there is no database.
+
+## Design system
+
+No UI dependencies were added. Everything builds on the existing Tailwind, Radix, `motion` and Recharts stack.
+
+- **Tokens.** Colours, radii and shadows are CSS variables in `src/index.css`, with matching light and dark palettes. Status colours come from `src/lib/status.ts` and are reused everywhere.
+- **Building blocks.**
+  - In `components/shared`: `PageHeader` (with breadcrumbs from the navigation), `StatCard` (animated counter; shows a trend only when the API returns a previous value), `ChartCard`, `EmptyState`, `ErrorState`, skeletons, badges and `ConfirmDialog`.
+  - In `components/shared/charts.tsx`: shared axis, grid and tooltip styles, a `RangeFilter` segmented control, `ChartBody` (handles loading and empty states) and `Legend`.
+- **Motion.** Page, tab, dialog, menu and tooltip transitions use short CSS keyframes keyed to Radix `data-state`. Counters, filters and the sidebar indicator use `motion`. `prefers-reduced-motion` is respected by both CSS and `MotionConfig`.
+- **Bilingual.** Every new component reads its text from `src/lib/i18n.ts` and formats numbers in the active language.
 
 ## Architecture
 
@@ -144,6 +157,7 @@ The frontend is served at <http://localhost:5173> and the API at <http://localho
 | `MAX_UPLOAD_MB` | `8` | Maximum image upload size |
 | `DEMO_SEED` | `2024` | Seed for deterministic demo data |
 | `ALERT_SIMULATION_INTERVAL` | `75` | Seconds between simulated alerts (`0` disables) |
+| `VISION_PROVIDER` | `mock` | Image analyzer. Any value other than `mock` means no analyzer is available: `/detection/analyze` returns 503, and citizen reports are still saved with `ai_status: "unavailable"` |
 
 **Frontend** (`frontend/.env`, see `frontend/.env.example`)
 
@@ -174,7 +188,10 @@ All endpoints are under `/api`. Responses that carry simulated data include `"si
 | GET | `/api/detection/analyses/{id}` | Fetch a previous analysis |
 | GET / POST | `/api/breeding-sites` | List sites (filters) / register a site |
 | GET | `/api/breeding-sites/{id}` | Site detail with risk breakdown and history |
-| PATCH | `/api/breeding-sites/{id}/status` | `{action: inspected\|cleaned\|resolved\|follow_up}` |
+| GET | `/api/breeding-sites?source=` | Filter by `citizen_report`, `iot_detected`, `ai_detected` or `manual` (the `q` search also matches tracking IDs) |
+| POST | `/api/breeding-sites/citizen-report` | Submit a citizen report (multipart, see below). Returns `201` |
+| GET | `/api/breeding-sites/citizen-report/{tracking_id}` | Public status of a report (case-insensitive ID; `404` if unknown) |
+| PATCH | `/api/breeding-sites/{id}/status` | `{action: inspected\|cleaned\|resolved\|follow_up\|review\|verify\|reject}`. `review`, `verify` and `reject` apply only to citizen reports |
 | POST | `/api/breeding-sites/{id}/notes` | Add an inspection note |
 | GET | `/api/breeding-sites/meta/categories` | Breeding-source categories |
 | GET | `/api/water-quality` | Water-quality index and breeding suitability (`device_id`, `hours`) |
@@ -184,11 +201,34 @@ All endpoints are under `/api`. Responses that carry simulated data include `"si
 | GET | `/api/alerts` | Alerts (`severity`, `type`, `read`, `q`, `limit`) |
 | PATCH | `/api/alerts/{id}/read` | `{read: true\|false}` |
 | POST | `/api/alerts/read-all` | Mark all alerts read |
-| POST | `/api/assistant/chat` | `{message, history?}` returns an answer with sources and disclaimer |
-| GET | `/api/assistant/suggestions` | Suggested questions |
+| POST | `/api/assistant/chat` | `{message, history?, language?: "en"\|"bn"}` returns an answer in that language with sources and disclaimer |
+| GET | `/api/assistant/suggestions?language=` | Suggested questions (`en` or `bn`) |
 | GET | `/api/reports/types` | Available report types |
 | GET | `/api/reports` | Generate a report (`type`, `start`, `end`, `area`, `device_id`) |
 | GET | `/api/reports/export` | Same report as a CSV download |
+
+### Citizen report submission
+
+`POST /api/breeding-sites/citizen-report` takes `multipart/form-data`:
+
+| Field | Required | Notes |
+|---|---|---|
+| `category` | yes | `flower_pot`, `tire`, `bucket`, `water_tank`, `construction_site`, `drain`, `plastic_container`, `coconut_shell`, `puddle`, `other` |
+| `location_id` | one of the two | A monitoring location from `/api/devices/meta/locations` |
+| `lat`, `lng`, `accuracy_m` | one of the two | Device GPS. Both coordinates are required and must be inside Bangladesh. The report links to the nearest location; an area description is then required |
+| `area_description`, `landmark`, `description` | no | Free text. Length-limited |
+| `reporter_name`, `reporter_phone` | no | Private. Stored separately and never returned by any endpoint (responses only show `contact_provided`). Phone must be a Bangladeshi mobile number |
+| `image` | no | JPG/PNG/WEBP, ≤ `MAX_UPLOAD_MB`, validated by content |
+
+How a report is handled:
+
+- **Status.** The response includes the tracking ID, site ID, AI status and findings, preliminary risk, `{en, bn}` recommendations, verification status and tracking steps.
+- **Treated as unconfirmed.** A report is never auto-confirmed. The site starts as `follow_up` with `verification_status: "pending"`, and AI findings are described as *suspected*.
+- **Saved without AI.** If no photo is sent, or the analyzer is unavailable or fails, the report is still saved, and no AI result is invented.
+- **Alert.** Each report raises a `citizen_report` alert with no personal data.
+- **Error codes.**
+  - Invalid images return `400`.
+  - Missing or invalid fields return `422`.
 
 ## Scientific accuracy notes
 

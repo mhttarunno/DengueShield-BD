@@ -1,7 +1,8 @@
 /* API service functions — one place for every backend call. */
 import { http } from "@/lib/api";
 import type {
-  Alert, AlertListResponse, AnalysisResult, AnalysisType, AnalyticsOverview, BreedingSiteDetail, ChatResponse,
+  Alert, AlertListResponse, AnalysisResult, AnalysisType, AnalyticsOverview, BreedingSiteDetail, ChatResponse, CitizenReportInput,
+  CitizenReportResponse, CitizenReportStatus,
   DashboardSummary, Device, DeviceDetail, DeviceInput, DeviceListResponse, DeviceUpdateInput, DetectionRecord,
   HealthResponse, HistoryResponse, LiveMonitoringResponse, LocationsMeta, ReportFilters, ReportResponse, ReportType,
   RiskAssessment, RiskFactorDefinition, RiskScoreInput, SensorDefinition, SiteAction, SiteCreateInput, SiteListResponse, SpeciesInfo,
@@ -47,6 +48,21 @@ export const api = {
   siteCategories: () => get<{ key: string; label: string }[]>("/breeding-sites/meta/categories"),
   siteAction: (id: string, action: SiteAction, note?: string) =>
     http.patch<BreedingSiteDetail>(`/breeding-sites/${id}/status`, { action, note }).then((r) => r.data),
+  submitCitizenReport: (input: CitizenReportInput, onProgress?: (pct: number) => void) => {
+    const form = new FormData();
+    const { image, ...fields } = input;
+    for (const [k, v] of Object.entries(fields)) {
+      if (v !== undefined && v !== null && v !== "") form.append(k, String(v));
+    }
+    if (image) form.append("image", image);
+    return http
+      .post<CitizenReportResponse>("/breeding-sites/citizen-report", form, {
+        onUploadProgress: (e) => onProgress?.(e.total ? Math.round((e.loaded / e.total) * 100) : 50),
+      })
+      .then((r) => r.data);
+  },
+  trackCitizenReport: (trackingId: string) =>
+    get<CitizenReportStatus>(`/breeding-sites/citizen-report/${encodeURIComponent(trackingId.trim())}`),
   siteNote: (id: string, note: string) => http.post<BreedingSiteDetail>(`/breeding-sites/${id}/notes`, { note }).then((r) => r.data),
 
   waterQuality: (p?: Params) => get<WaterQualityResponse>("/water-quality", p),
@@ -59,9 +75,9 @@ export const api = {
   markAlert: (id: string, read: boolean) => http.patch<Alert>(`/alerts/${id}/read`, { read }).then((r) => r.data),
   markAllAlerts: () => http.post<{ updated: number }>("/alerts/read-all").then((r) => r.data),
 
-  chat: (message: string, history: { role: string; content: string }[]) =>
-    http.post<ChatResponse>("/assistant/chat", { message, history }).then((r) => r.data),
-  suggestions: () => get<string[]>("/assistant/suggestions"),
+  chat: (message: string, history: { role: string; content: string }[], language: "en" | "bn" = "en") =>
+    http.post<ChatResponse>("/assistant/chat", { message, history, language }).then((r) => r.data),
+  suggestions: (language: "en" | "bn" = "en") => get<string[]>("/assistant/suggestions", { language }),
 
   reportTypes: () => get<ReportType[]>("/reports/types"),
   report: (f: ReportFilters) => get<ReportResponse>("/reports", { ...f }),

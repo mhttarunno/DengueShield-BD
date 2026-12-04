@@ -1,13 +1,14 @@
-import { AlertTriangle, Bot, Database, ExternalLink, History, Phone, Plus, Send, Sparkles, Trash2, User } from "lucide-react";
+import { AlertTriangle, Bot, Database, ExternalLink, History, Languages, Plus, Send, Sparkles, Trash2, User } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { Markdown } from "@/components/shared/Markdown";
-import { Notice, PageHeader } from "@/components/shared";
+import { ConfirmDialog, EmergencyCard, Notice, PageHeader } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, CardContent, CardHeader, CardTitle, Textarea } from "@/components/ui/primitives";
 import { useSuggestions } from "@/hooks/queries";
 import { errorMessage } from "@/lib/api";
 import { formatDateTime, formatTime } from "@/lib/format";
+import { useTranslation } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { api } from "@/services/api";
 import type { ChatMessage } from "@/types";
@@ -15,10 +16,8 @@ import type { ChatMessage } from "@/types";
 const STORE = "dsb-chat";
 interface Conversation { id: string; title: string; updated: string; messages: ChatMessage[] }
 
-const WELCOME: ChatMessage = {
-  id: "welcome", role: "assistant", timestamp: new Date().toISOString(),
-  content: "Hello! I'm **DengueShield AI**, a demonstration assistant. Ask me about dengue, mosquito larvae, breeding sites and prevention — or ask why a monitored site (e.g. **BS-1005**) is classified as high risk.\n\n_I provide general educational information, not medical diagnosis._",
-};
+/** The welcome bubble is rendered from the active language (its stored content is ignored). */
+const WELCOME: ChatMessage = { id: "welcome", role: "assistant", timestamp: new Date().toISOString(), content: "" };
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 
@@ -31,8 +30,9 @@ function loadConvos(): Conversation[] {
 }
 
 function TypingDots() {
+  const { t } = useTranslation();
   return (
-    <div className="flex gap-1 px-1 py-2" aria-label="Assistant is typing">
+    <div className="flex gap-1 px-1 py-2" aria-label={t("assistant.typing")}>
       {[0, 1, 2].map((i) => (
         <motion.span key={i} className="size-2 rounded-full bg-muted-foreground/60" animate={{ y: [0, -4, 0] }} transition={{ repeat: Infinity, duration: 0.8, delay: i * 0.15 }} />
       ))}
@@ -56,6 +56,8 @@ function TypewriterMarkdown({ text, onDone }: { text: string; onDone: () => void
 
 function MessageBubble({ m, animate, onAnimated }: { m: ChatMessage; animate: boolean; onAnimated: () => void }) {
   const mine = m.role === "user";
+  const { t, digits } = useTranslation();
+  const content = m.id === "welcome" ? t("assistant.welcome") : m.content;
   return (
     <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className={cn("flex gap-3", mine && "flex-row-reverse")}>
       <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-full", mine ? "bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200" : "bg-gradient-to-br from-[#146C43] to-[#10B981] text-white")}>
@@ -63,7 +65,7 @@ function MessageBubble({ m, animate, onAnimated }: { m: ChatMessage; animate: bo
       </span>
       <div className={cn("max-w-[85%] space-y-2 md:max-w-[75%]", mine && "items-end text-right")}>
         <div className={cn("rounded-2xl px-4 py-2.5 text-left", mine ? "rounded-tr-sm bg-primary text-primary-foreground" : "rounded-tl-sm border bg-card", m.error && "border-red-300 bg-red-50 dark:bg-red-950")}>
-          {mine ? <p className="whitespace-pre-wrap text-sm">{m.content}</p> : animate ? <TypewriterMarkdown text={m.content} onDone={onAnimated} /> : <Markdown text={m.content} />}
+          {mine ? <p className="whitespace-pre-wrap text-sm">{content}</p> : animate ? <TypewriterMarkdown text={content} onDone={onAnimated} /> : <Markdown text={content} />}
         </div>
         {!mine && !animate && m.disclaimer && (
           <div className="flex gap-2 rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-left text-xs text-amber-900 dark:border-amber-900 dark:bg-amber-950/50 dark:text-amber-200">
@@ -72,7 +74,7 @@ function MessageBubble({ m, animate, onAnimated }: { m: ChatMessage; animate: bo
         )}
         {!mine && !animate && !!m.sources?.length && (
           <div className="text-left text-xs">
-            <p className="mb-1 font-medium text-muted-foreground">Sources & references</p>
+            <p className="mb-1 font-medium text-muted-foreground">{t("assistant.sources")}</p>
             <div className="flex flex-wrap gap-1.5">
               {m.sources.map((s) => (
                 <a key={s.url} href={s.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-full border bg-card px-2 py-0.5 hover:bg-muted">
@@ -87,7 +89,7 @@ function MessageBubble({ m, animate, onAnimated }: { m: ChatMessage; animate: bo
             {m.context_used.map((c) => <Badge key={c} variant="info"><Database /> {c}</Badge>)}
           </div>
         )}
-        <p className="text-[11px] text-muted-foreground">{formatTime(m.timestamp)}</p>
+        <p className="text-[11px] text-muted-foreground">{digits(formatTime(m.timestamp))}</p>
       </div>
     </motion.div>
   );
@@ -102,6 +104,8 @@ export default function AssistantPage() {
   const [animating, setAnimating] = useState<string | null>(null);
   const [followUps, setFollowUps] = useState<string[]>([]);
   const { data: suggestions } = useSuggestions();
+  const { t, lang, locale } = useTranslation();
+  const [confirmClear, setConfirmClear] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   // Scroll only the chat pane (scrollIntoView would also scroll the page).
@@ -130,7 +134,7 @@ export default function AssistantPage() {
     setInput("");
     setPending(true);
     try {
-      const [res] = await Promise.all([api.chat(content, history), new Promise((r) => setTimeout(r, 650))]);
+      const [res] = await Promise.all([api.chat(content, history, lang), new Promise((r) => setTimeout(r, 650))]);
       const reply: ChatMessage = {
         id: uid(), role: "assistant", content: res.reply, timestamp: res.timestamp,
         sources: res.sources, disclaimer: res.disclaimer, context_used: res.context_used,
@@ -139,7 +143,7 @@ export default function AssistantPage() {
       setMessages((ms) => [...ms, reply]);
       setFollowUps(res.suggestions);
     } catch (e) {
-      setMessages((ms) => [...ms, { id: uid(), role: "assistant", content: `Sorry, I couldn't respond: ${errorMessage(e)}`, timestamp: new Date().toISOString(), error: true }]);
+      setMessages((ms) => [...ms, { id: uid(), role: "assistant", content: t("assistant.error", { error: errorMessage(e) }), timestamp: new Date().toISOString(), error: true }]);
     } finally {
       setPending(false);
     }
@@ -166,11 +170,11 @@ export default function AssistantPage() {
   return (
     <>
       <PageHeader
-        title="DengueShield AI Health Assistant"
-        description="Ask questions about dengue and mosquito prevention. Answers come from a curated mock knowledge base and live demo data; an LLM + RAG pipeline will be connected later."
-        actions={<><Button variant="outline" onClick={newChat}><Plus /> New chat</Button><Button variant="ghost" onClick={clearAll}><Trash2 /> Clear history</Button></>}
+        title={t("assistant.title")}
+        description={t("assistant.description")}
+        actions={<><Button variant="outline" onClick={newChat}><Plus /> {t("assistant.newChat")}</Button><Button variant="ghost" onClick={() => setConfirmClear(true)} disabled={convos.length === 0}><Trash2 /> {t("assistant.clear")}</Button></>}
       />
-      <div className="grid gap-6 xl:grid-cols-[1fr_320px]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
         <Card className="flex h-[calc(100vh-13rem)] min-h-[520px] flex-col">
           <div ref={scrollRef} className="flex-1 space-y-5 overflow-y-auto p-4 md:p-6 scroll-thin">
             {messages.map((m) => (
@@ -195,62 +199,50 @@ export default function AssistantPage() {
                 </motion.div>
               )}
             </AnimatePresence>
+            <p className="mb-1.5 flex items-center gap-1 text-[11px] text-muted-foreground"><Languages className="size-3" /> {t("assistant.replyLanguage")}</p>
             <form className="flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); send(input); }}>
               <Textarea
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(input); } }}
-                placeholder="Ask about dengue, larvae, breeding sites… (Enter to send, Shift+Enter for a new line)"
+                placeholder={t("assistant.placeholder")}
                 className="max-h-40 min-h-11 resize-none"
                 rows={1}
                 maxLength={1000}
-                aria-label="Message"
+                aria-label={t("assistant.message")}
               />
-              <Button type="submit" size="icon" className="size-11 shrink-0" disabled={!input.trim() || pending} aria-label="Send"><Send /></Button>
+              <Button type="submit" size="icon" className="size-11 shrink-0" disabled={!input.trim() || pending} aria-label={t("assistant.send")}><Send /></Button>
             </form>
           </div>
         </Card>
 
         <div className="space-y-4">
-          <Card className="border-red-200 dark:border-red-900">
-            <CardHeader><CardTitle className="flex items-center gap-2 text-red-700 dark:text-red-300"><AlertTriangle className="size-4" /> Emergency warning signs</CardTitle></CardHeader>
-            <CardContent className="space-y-2 text-sm">
-              <p className="text-muted-foreground">Seek hospital care immediately for:</p>
-              <ul className="list-disc space-y-0.5 pl-4 text-muted-foreground">
-                <li>Severe abdominal pain or persistent vomiting</li>
-                <li>Bleeding gums or nose; blood in vomit or stool</li>
-                <li>Rapid breathing, restlessness or extreme tiredness</li>
-                <li>Pale, cold or clammy skin</li>
-              </ul>
-              <div className="flex flex-col gap-1 rounded-lg bg-red-50 p-2.5 text-xs dark:bg-red-950/50">
-                <span className="flex items-center gap-1.5"><Phone className="size-3.5" /> National health helpline: <b>16263</b></span>
-                <span className="flex items-center gap-1.5"><Phone className="size-3.5" /> Emergency services: <b>999</b></span>
-              </div>
-            </CardContent>
-          </Card>
+          <EmergencyCard />
           <Card>
-            <CardHeader><CardTitle className="flex items-center gap-2"><History className="size-4" /> Conversation history</CardTitle></CardHeader>
+            <CardHeader><CardTitle className="flex items-center gap-2"><History className="size-4" /> {t("assistant.history")}</CardTitle></CardHeader>
             <CardContent className="space-y-1">
-              {convos.length === 0 ? <p className="text-sm text-muted-foreground">Your conversations are saved locally in this browser.</p> : convos.map((c) => (
+              {convos.length === 0 ? <p className="text-sm text-muted-foreground">{t("assistant.historyEmpty")}</p> : convos.map((c) => (
                 <button key={c.id} onClick={() => open(c)} className={cn("w-full cursor-pointer rounded-md px-2 py-1.5 text-left hover:bg-muted", c.id === activeId && "bg-accent")}>
                   <p className="truncate text-sm">{c.title}</p>
-                  <p className="text-[11px] text-muted-foreground">{formatDateTime(c.updated)}</p>
+                  <p className="text-[11px] text-muted-foreground">{formatDateTime(c.updated, locale)}</p>
                 </button>
               ))}
             </CardContent>
           </Card>
           <Card>
-            <CardHeader><CardTitle className="flex items-center gap-2"><Database className="size-4" /> Context the assistant can use</CardTitle></CardHeader>
+            <CardHeader><CardTitle className="flex items-center gap-2"><Database className="size-4" /> {t("assistant.context")}</CardTitle></CardHeader>
             <CardContent className="space-y-1.5 text-sm text-muted-foreground">
-              <p>✅ Breeding-site records & risk factors</p>
-              <p>✅ Live sensor readings by device</p>
-              <p>✅ Unread alerts by area</p>
-              <p>⏳ Historical trends, geographic risk (with LLM + RAG)</p>
-              <Notice tone="blue"><span className="text-xs">Try: “Why is site BS-1008 classified as high risk?” or “Show readings for DSB-DHK-005”.</span></Notice>
+              <p>✅ {t("assistant.ctx1")}</p>
+              <p>✅ {t("assistant.ctx2")}</p>
+              <p>✅ {t("assistant.ctx3")}</p>
+              <p>⏳ {t("assistant.ctx4")}</p>
+              <Notice tone="blue"><span className="text-xs">{t("assistant.tryHint")}</span></Notice>
             </CardContent>
           </Card>
         </div>
       </div>
+      <ConfirmDialog open={confirmClear} onOpenChange={setConfirmClear} title={t("assistant.clearTitle")} description={t("assistant.clearDesc")}
+        confirmLabel={t("assistant.clear")} onConfirm={clearAll} />
     </>
   );
 }

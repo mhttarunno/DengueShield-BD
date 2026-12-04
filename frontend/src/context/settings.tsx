@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
 export type Theme = "light" | "dark" | "system";
+export type Language = "en" | "bn";
 
 export interface Settings {
   theme: Theme;
@@ -11,6 +12,7 @@ export interface Settings {
   notifyHigh: boolean;
   notifyDevice: boolean;
   displayName: string;
+  language: Language;
 }
 
 const DEFAULTS: Settings = {
@@ -22,6 +24,7 @@ const DEFAULTS: Settings = {
   notifyHigh: true,
   notifyDevice: true,
   displayName: "Demo Health Officer",
+  language: "en",
 };
 
 const KEY = "dsb-settings";
@@ -37,7 +40,9 @@ const SettingsContext = createContext<Ctx | null>(null);
 
 function load(): Settings {
   try {
-    return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || "{}") };
+    const saved = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || "{}") } as Settings;
+    if (saved.language !== "en" && saved.language !== "bn") saved.language = "en";
+    return saved;
   } catch {
     return DEFAULTS;
   }
@@ -63,6 +68,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     localStorage.setItem(KEY, JSON.stringify(settings));
   }, [settings]);
+
+  useEffect(() => {
+    document.documentElement.lang = settings.language;
+  }, [settings.language]);
 
   const update = useCallback((patch: Partial<Settings>) => setSettings((s) => ({ ...s, ...patch })), []);
   const reset = useCallback(() => setSettings(DEFAULTS), []);

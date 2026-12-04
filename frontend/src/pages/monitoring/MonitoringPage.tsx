@@ -87,8 +87,8 @@ export default function MonitoringPage() {
               {devices.map((d) => (
                 <button key={d.device_id} onClick={() => setDeviceId(d.device_id)}
                   className={cn("w-full cursor-pointer rounded-lg border p-3 text-left transition-colors hover:bg-muted/60", d.device_id === deviceId && "border-primary bg-accent/60")}>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="truncate text-sm font-medium">{d.device_name}</span>
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="min-w-0 text-sm font-medium [overflow-wrap:anywhere]">{d.device_name}</span>
                     <DeviceStatusBadge status={d.status} />
                   </div>
                   <p className="mt-0.5 text-xs text-muted-foreground">{d.device_id} · {d.area}</p>

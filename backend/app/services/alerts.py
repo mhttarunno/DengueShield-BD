@@ -123,6 +123,18 @@ def ensure_alerts() -> list[dict]:
     return store.alerts
 
 
+def raise_alert(*, type_: str, title: str, description: str, location_id: str, severity: str, action: str,
+                site_id: str | None = None, device_id: str | None = None) -> dict:
+    """Create a new unread alert immediately (used by event-driven workflows such as citizen reports)."""
+    store = get_store()
+    ensure_alerts()
+    alert = _alert(store, type_=type_, title=title, description=description, location_id=location_id, severity=severity,
+                   action=action, created_at=utcnow(), device_id=device_id, site_id=site_id)
+    store.alerts.insert(0, alert)
+    del store.alerts[200:]
+    return alert
+
+
 def list_alerts(severity: str | None = None, type_: str | None = None, read: bool | None = None,
                 area: str | None = None, q: str | None = None, limit: int = 100) -> dict:
     alerts = ensure_alerts()

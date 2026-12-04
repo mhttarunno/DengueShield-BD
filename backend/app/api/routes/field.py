@@ -1,12 +1,14 @@
 """Breeding sites, water quality, analytics and alerts routes."""
 
-from fastapi import APIRouter, Body, HTTPException, Query
+from fastapi import APIRouter, Body, File, Form, HTTPException, Query, UploadFile
 
 from app.mock_data.breeding_sites import CATEGORY_LABELS
-from app.schemas.breeding_site import BreedingSiteDetail, SiteActionRequest, SiteCreate, SiteListResponse, SiteNoteRequest
+from app.schemas.breeding_site import (
+    BreedingSiteDetail, CitizenReportResponse, CitizenReportStatus, SiteActionRequest, SiteCreate, SiteListResponse, SiteNoteRequest,
+)
 from app.schemas.common import RiskAssessment
 from app.schemas.misc import Alert, AlertListResponse, AnalyticsOverview, RiskFactorDefinition, RiskScoreRequest, WaterQualityResponse
-from app.services import alerts, analytics, breeding_sites, water_quality
+from app.services import alerts, analytics, breeding_sites, citizen_reports, uploads, water_quality
 from app.services.devices import NotFoundError
 from app.services.risk import score_risk
 
@@ -18,8 +20,8 @@ alerts_router = APIRouter(prefix="/alerts", tags=["Alerts"])
 
 @sites_router.get("", response_model=SiteListResponse, summary="List breeding sites")
 def list_sites(status: str | None = None, category: str | None = None, risk: str | None = None,
-               area: str | None = None, q: str | None = None):
-    return breeding_sites.list_sites(status, category, risk, area, q)
+               area: str | None = None, q: str | None = None, source: str | None = None):
+    return breeding_sites.list_sites(status, category, risk, area, q, source)
 
 
 @sites_router.get("/meta/categories", summary="Breeding-site categories")
@@ -33,6 +35,44 @@ def create_site(payload: SiteCreate):
         return breeding_sites.create_site(payload.model_dump())
     except NotFoundError as e:
         raise HTTPException(422, str(e))
+
+
+@sites_router.post("/citizen-report", response_model=CitizenReportResponse, status_code=201,
+                   summary="Submit a citizen breeding-site report (multipart form)")
+async def submit_citizen_report(
+    category: str = Form(..., description="Breeding source type, e.g. flower_pot, tire, bucket, water_tank, drain"),
+    location_id: str | None = Form(None, description="Known monitoring location (manual selection)"),
+    lat: float | None = Form(None, description="GPS latitude (with lng and area_description)"),
+    lng: float | None = Form(None, description="GPS longitude"),
+    accuracy_m: float | None = Form(None, description="GPS accuracy in metres"),
+    area_description: str | None = Form(None, description="Area / neighbourhood description"),
+    landmark: str | None = Form(None),
+    description: str | None = Form(None),
+    reporter_name: str | None = Form(None, description="Optional; kept private"),
+    reporter_phone: str | None = Form(None, description="Optional; kept private"),
+    image: UploadFile | None = File(None, description="Optional JPG, PNG or WEBP photo"),
+):
+    payload = None
+    if image is not None and image.filename:
+        payload = (image.filename, image.content_type, await image.read())
+    try:
+        return citizen_reports.submit_report(
+            category=category, location_id=location_id or None, lat=lat, lng=lng, accuracy_m=accuracy_m,
+            area_description=area_description, landmark=landmark, description=description,
+            reporter_name=reporter_name, reporter_phone=reporter_phone, image=payload,
+        )
+    except uploads.UploadValidationError as e:
+        raise HTTPException(400, str(e))
+    except citizen_reports.CitizenReportError as e:
+        raise HTTPException(422, str(e))
+
+
+@sites_router.get("/citizen-report/{tracking_id}", response_model=CitizenReportStatus, summary="Track a citizen report")
+def track_citizen_report(tracking_id: str):
+    try:
+        return citizen_reports.report_status(tracking_id)
+    except citizen_reports.ReportNotFoundError as e:
+        raise HTTPException(404, str(e))
 
 
 @sites_router.get("/{site_id}", response_model=BreedingSiteDetail, summary="Breeding site details")
@@ -49,6 +89,8 @@ def update_status(site_id: str, payload: SiteActionRequest):
         return breeding_sites.apply_action(site_id, payload.action, payload.note)
     except NotFoundError as e:
         raise HTTPException(404, str(e))
+    except breeding_sites.InvalidActionError as e:
+        raise HTTPException(422, str(e))
 
 
 @sites_router.post("/{site_id}/notes", response_model=BreedingSiteDetail, summary="Add an inspection note")

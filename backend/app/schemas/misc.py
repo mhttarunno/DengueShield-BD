@@ -11,6 +11,7 @@ from .monitoring import SensorHistory
 # ---------------- Alerts ----------------
 
 AlertType = Literal[
+    "citizen_report",
     "larvae_detected", "breeding_site", "high_risk_conditions", "critical_reading",
     "device_disconnected", "abnormal_water", "new_species", "follow_up",
 ]
@@ -156,6 +157,7 @@ class ChatTurn(BaseModel):
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=1000)
     history: list[ChatTurn] = []
+    language: Literal["en", "bn"] = "en"
 
 
 class ChatSource(BaseModel):
@@ -172,6 +174,7 @@ class ChatResponse(BaseModel):
     disclaimer: str | None
     provider: str
     timestamp: datetime
+    language: Literal["en", "bn"] = "en"
 
 
 # ---------------- Reports ----------------

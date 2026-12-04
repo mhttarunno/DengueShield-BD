@@ -1,6 +1,7 @@
 """Assistant and reports routes."""
 
 from datetime import date
+from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Response
 
@@ -13,12 +14,12 @@ reports_router = APIRouter(prefix="/reports", tags=["Reports"])
 
 @assistant_router.post("/chat", response_model=ChatResponse, summary="Chat with DengueShield AI (mock)")
 def chat(payload: ChatRequest):
-    return assistant.get_assistant().reply(payload.message, [t.model_dump() for t in payload.history])
+    return assistant.get_assistant().reply(payload.message, [t.model_dump() for t in payload.history], payload.language)
 
 
 @assistant_router.get("/suggestions", response_model=list[str], summary="Suggested questions")
-def suggestions():
-    return assistant.suggestions()
+def suggestions(language: Literal["en", "bn"] = "en"):
+    return assistant.suggestions(language)
 
 
 @reports_router.get("/types", summary="Available report types")

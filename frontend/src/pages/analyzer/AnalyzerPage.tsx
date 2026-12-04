@@ -148,7 +148,7 @@ export default function AnalyzerPage() {
         title="AI Image Analyzer"
         description="Upload a photo of standing water, larvae, a mosquito or a container. The interface is ready for real computer-vision models (YOLO, CNN, EfficientNet); for now results are simulated."
       />
-      <div className="grid gap-6 xl:grid-cols-[1.3fr_1fr]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <Card>
           <CardHeader><CardTitle>1. Choose an image</CardTitle><CardDescription>JPG, JPEG, PNG or WEBP · up to {MAX_MB} MB</CardDescription></CardHeader>
           <CardContent>
