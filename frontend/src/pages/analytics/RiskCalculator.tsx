@@ -5,6 +5,7 @@ import { LoadingState } from "@/components/shared";
 import { Select } from "@/components/ui/overlays";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, Label, Switch } from "@/components/ui/primitives";
 import { useRiskModel, useRiskScore, useSiteCategories, useSpecies } from "@/hooks/queries";
+import { useTranslation } from "@/lib/i18n";
 import type { RiskScoreInput } from "@/types";
 
 const DEFAULT: RiskScoreInput = {
@@ -22,6 +23,7 @@ function Slider({ label, value, min, max, step = 1, unit, onChange }: { label: s
 }
 
 export function RiskCalculator() {
+  const { t, tx } = useTranslation();
   const [input, setInput] = useState(DEFAULT);
   const [debounced, setDebounced] = useState(DEFAULT);
   useEffect(() => {
@@ -37,37 +39,37 @@ export function RiskCalculator() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2"><Calculator className="size-4 text-primary" /> Risk Assessment Explorer</CardTitle>
+        <CardTitle className="flex items-center gap-2"><Calculator className="size-4 text-primary" /> {t("riskCalc.title")}</CardTitle>
         <CardDescription>
-          Adjust site conditions to see how the transparent placeholder score responds. Weights: {model?.map((f) => `${f.label} ${f.weight}`).join(" · ")}.
+          {t("riskCalc.desc", { weights: model?.map((f) => `${tx(`riskFactors.${f.key}`, f.label)} ${f.weight}`).join(" · ") ?? "…" })}
         </CardDescription>
       </CardHeader>
       <CardContent className="grid grid-cols-1 gap-8 lg:grid-cols-2">
         <div className="space-y-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label>Container / source type</Label>
-              <Select ariaLabel="Container" value={input.container} onValueChange={(v) => set("container", v)} options={(cats ?? []).map((c) => ({ value: c.key, label: c.label }))} />
+              <Label>{t("riskCalc.container")}</Label>
+              <Select ariaLabel={t("riskCalc.container")} value={input.container} onValueChange={(v) => set("container", v)} options={(cats ?? []).map((c) => ({ value: c.key, label: tx(`categories.${c.key}`, c.label) }))} />
             </div>
             <div className="space-y-1.5">
-              <Label>Mosquito species</Label>
-              <Select ariaLabel="Species" value={input.species ?? "none"} onValueChange={(v) => set("species", v === "none" ? null : v)}
-                options={[{ value: "none", label: "None identified" }, ...(species ?? []).map((s) => ({ value: s.key, label: s.name }))]} />
+              <Label>{t("riskCalc.species")}</Label>
+              <Select ariaLabel={t("riskCalc.species")} value={input.species ?? "none"} onValueChange={(v) => set("species", v === "none" ? null : v)}
+                options={[{ value: "none", label: t("riskCalc.noSpecies") }, ...(species ?? []).map((s) => ({ value: s.key, label: s.name }))]} />
             </div>
           </div>
           <div className="grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-3">
-            {([["larvae_present", "Larvae present"], ["shaded", "Shaded"], ["covered", "Covered"]] as const).map(([k, label]) => (
+            {([["larvae_present", t("riskCalc.larvae")], ["shaded", t("riskCalc.shaded")], ["covered", t("riskCalc.covered")]] as const).map(([k, label]) => (
               <label key={k} className="flex items-center justify-between gap-2 rounded-lg border p-2.5 text-sm">
                 <span className="min-w-0">{label}</span><Switch className="shrink-0" checked={input[k]} onCheckedChange={(v) => set(k, v)} />
               </label>
             ))}
           </div>
-          <Slider label="Water stagnation" value={input.stagnation_days} min={0} max={21} step={0.5} unit="days" onChange={(v) => set("stagnation_days", v)} />
-          <Slider label="Water depth" value={input.water_depth_cm} min={0} max={40} step={0.5} unit="cm" onChange={(v) => set("water_depth_cm", v)} />
-          <Slider label="Ambient temperature" value={input.air_temp_c} min={10} max={42} unit="°C" onChange={(v) => set("air_temp_c", v)} />
-          <Slider label="Humidity" value={input.humidity_pct} min={20} max={100} unit="%" onChange={(v) => set("humidity_pct", v)} />
-          <Slider label="Rainfall (24 h)" value={input.rainfall_mm} min={0} max={60} unit="mm" onChange={(v) => set("rainfall_mm", v)} />
-          <Slider label="Nearby detections (14 d)" value={input.nearby_detections} min={0} max={10} unit="" onChange={(v) => set("nearby_detections", v)} />
+          <Slider label={t("riskCalc.stagnation")} value={input.stagnation_days} min={0} max={21} step={0.5} unit={t("riskCalc.unitDays")} onChange={(v) => set("stagnation_days", v)} />
+          <Slider label={t("riskCalc.depth")} value={input.water_depth_cm} min={0} max={40} step={0.5} unit="cm" onChange={(v) => set("water_depth_cm", v)} />
+          <Slider label={t("riskCalc.temp")} value={input.air_temp_c} min={10} max={42} unit="°C" onChange={(v) => set("air_temp_c", v)} />
+          <Slider label={t("riskCalc.humidity")} value={input.humidity_pct} min={20} max={100} unit="%" onChange={(v) => set("humidity_pct", v)} />
+          <Slider label={t("riskCalc.rainfall")} value={input.rainfall_mm} min={0} max={60} unit="mm" onChange={(v) => set("rainfall_mm", v)} />
+          <Slider label={t("riskCalc.nearby")} value={input.nearby_detections} min={0} max={10} unit="" onChange={(v) => set("nearby_detections", v)} />
         </div>
         <div>{data ? <RiskBreakdown risk={data} /> : <LoadingState rows={2} />}</div>
       </CardContent>

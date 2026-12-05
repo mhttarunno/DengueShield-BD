@@ -1,4 +1,5 @@
 import axios, { AxiosError } from "axios";
+import { translateNow } from "@/lib/i18n";
 import { getSession } from "@/lib/session";
 
 /** Backend base URL from VITE_API_URL (see .env.example). */
@@ -16,13 +17,13 @@ http.interceptors.request.use((config) => {
 /** Turn any request failure into a human-readable message. */
 export function errorMessage(err: unknown): string {
   if (err instanceof AxiosError) {
-    if (!err.response) return `Cannot reach the DengueShield API at ${API_URL}. Is the backend running?`;
+    if (!err.response) return translateNow("ui.apiUnreachable", { url: API_URL });
     const detail = (err.response.data as { detail?: unknown })?.detail;
     if (typeof detail === "string") return detail;
     if (Array.isArray(detail)) return detail.map((d: { msg?: string }) => d.msg).join(", ");
-    return `Request failed (${err.response.status})`;
+    return translateNow("ui.requestFailed", { status: String(err.response.status) });
   }
-  return err instanceof Error ? err.message : "Unexpected error";
+  return err instanceof Error ? err.message : translateNow("ui.unexpected");
 }
 
 export const absoluteUrl = (path: string) => (path.startsWith("http") ? path : `${API_URL}${path}`);

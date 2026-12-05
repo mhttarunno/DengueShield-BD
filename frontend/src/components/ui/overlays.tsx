@@ -7,6 +7,7 @@ import * as TabsPrimitive from "@radix-ui/react-tabs";
 import * as TooltipPrimitive from "@radix-ui/react-tooltip";
 import { Check, ChevronDown, X } from "lucide-react";
 import { type ComponentProps, type ReactNode, useState } from "react";
+import { useTranslation } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 /* ---------- Dialog ---------- */
@@ -17,6 +18,7 @@ export const DialogClose = DialogPrimitive.Close;
 export function DialogContent({
   className, children, side, ...p
 }: ComponentProps<typeof DialogPrimitive.Content> & { side?: "left" | "right" }) {
+  const { t } = useTranslation();
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] ds-overlay" />
@@ -33,7 +35,7 @@ export function DialogContent({
         {...p}
       >
         {children}
-        <DialogPrimitive.Close className="absolute right-3 top-3 z-10 cursor-pointer rounded-md p-1.5 text-muted-foreground hover:bg-muted pointer-coarse:p-2.5" aria-label="Close">
+        <DialogPrimitive.Close className="absolute right-3 top-3 z-10 cursor-pointer rounded-md p-1.5 text-muted-foreground hover:bg-muted pointer-coarse:p-2.5" aria-label={t("common.close")}>
           <X className="size-4" />
         </DialogPrimitive.Close>
       </DialogPrimitive.Content>
@@ -137,12 +139,12 @@ export function Select({
 /* ---------- Tabs ---------- */
 export const Tabs = TabsPrimitive.Root;
 export function TabsList({ className, ...p }: ComponentProps<typeof TabsPrimitive.List>) {
-  return <TabsPrimitive.List className={cn("inline-flex h-10 items-center gap-1 overflow-x-auto rounded-lg bg-muted p-1 ring-1 ring-inset ring-border/70 scroll-thin max-w-full", className)} {...p} />;
+  return <TabsPrimitive.List className={cn("inline-flex h-10 max-w-full items-center gap-1 overflow-x-auto rounded-lg bg-muted p-1 ring-1 ring-inset ring-border/70 scroll-thin pointer-coarse:h-auto", className)} {...p} />;
 }
 export function TabsTrigger({ className, ...p }: ComponentProps<typeof TabsPrimitive.Trigger>) {
   return (
     <TabsPrimitive.Trigger
-      className={cn("inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-sm pointer-coarse:min-w-11 pointer-coarse:justify-center pointer-coarse:py-3 font-medium text-muted-foreground transition-[color,background-color,box-shadow] duration-200 hover:text-foreground data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-sm [&_svg]:size-4", className)}
+      className={cn("inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-sm pointer-coarse:min-w-11 pointer-coarse:justify-center pointer-coarse:py-3 font-medium text-muted-foreground transition-[color,background-color,box-shadow] duration-200 hover:text-foreground data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-sm [&_svg]:size-4", className)}
       {...p}
     />
   );

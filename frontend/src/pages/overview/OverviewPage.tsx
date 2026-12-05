@@ -230,7 +230,7 @@ export default function OverviewPage() {
           {/* Period filter applies to every chart below it that is built from detection history */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-sm font-semibold text-muted-foreground">{t("charts.period")}</h2>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <RangeFilter label={t("charts.period")} value={days} options={rangeOptions} onChange={setDays} />
               <Button variant="ghost" size="sm" asChild><Link to="/analytics">{t("dash.openAnalytics")} <ArrowRight /></Link></Button>
             </div>
@@ -459,7 +459,7 @@ export default function OverviewPage() {
                           <p className="flex justify-between"><span className="text-muted-foreground">{t("dash.avgUptime")}</span><b>{num(uptime.avg)}%</b></p>
                           <p className="mt-1.5 text-muted-foreground">{t("dash.lowestUptime")}</p>
                           {uptime.lowest.map((d) => (
-                            <Link key={d.device_id} to={`/devices/${d.device_id}`} className="mt-1 flex justify-between gap-2 hover:text-primary">
+                            <Link key={d.device_id} to={`/devices/${d.device_id}`} className="mt-1 flex justify-between gap-2 hover:text-primary pointer-coarse:min-h-11 pointer-coarse:items-center">
                               <span className="truncate">{d.name}</span><span className="tabular-nums">{num(Math.round(d.uptime))}%</span>
                             </Link>
                           ))}

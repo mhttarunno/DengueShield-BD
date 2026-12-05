@@ -181,8 +181,9 @@
 /* Touch: grow a small control's hit area to at least 44×44 without changing how it looks.
    Percent insets resolve against the element itself, so the ::after extends only as far as needed. */
 @utility touch-hit {
+  /* Always positioned, so anything absolutely placed inside (e.g. an active-pill highlight) stays inside the control. */
+  position: relative;
   @media (pointer: coarse) {
-    position: relative;
     &::after {
       content: "";
       position: absolute;

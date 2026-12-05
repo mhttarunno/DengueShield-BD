@@ -22,7 +22,7 @@ function Breadcrumb() {
   if (!group || !item) return null;
   const nested = pathname !== item.to;
   return (
-    <nav aria-label="Breadcrumb" className="mb-1.5 flex items-center gap-1 text-xs text-muted-foreground">
+    <nav aria-label={t("ui.breadcrumb")} className="mb-1.5 flex items-center gap-1 text-xs text-muted-foreground">
       <span>{t(groupLabel(group))}</span>
       <ChevronRight className="size-3" />
       {nested ? <Link to={item.to} className="touch-hit hover:text-foreground hover:underline">{t(navLabel(item))}</Link> : <span aria-current="page">{t(navLabel(item))}</span>}

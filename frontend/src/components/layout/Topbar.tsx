@@ -112,7 +112,7 @@ function DeviceIndicator() {
   const total = data.online + data.offline + data.maintenance;
   return (
     <Tooltip content={t("topbar.deviceTooltip", { online: data.online, offline: data.offline, maintenance: data.maintenance })}>
-      <Link to="/devices" className="hidden items-center gap-2 rounded-lg border bg-card px-2.5 py-1.5 text-xs font-medium hover:bg-muted pointer-coarse:py-3 md:flex">
+      <Link to="/devices" className="hidden items-center gap-2 rounded-lg border bg-card px-2.5 py-1.5 text-xs font-medium hover:bg-muted pointer-coarse:min-h-11 md:flex">
         <Cpu className="size-4 text-primary" />
         <span className="tabular-nums">{num(data.online)}/{num(total)}</span>
         <span className="text-muted-foreground">{t("topbar.devices")}</span>

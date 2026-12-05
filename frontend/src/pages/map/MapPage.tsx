@@ -13,7 +13,7 @@ import { useDetections, useDevices, useLive, useLocations, useSites } from "@/ho
 import { formatDateTime } from "@/lib/format";
 import { useTranslation } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { RISK_COLORS, RISK_LABEL, RISK_ORDER } from "@/lib/status";
+import { RISK_COLORS, RISK_ORDER } from "@/lib/status";
 import type { BreedingSite, Device, Location } from "@/types";
 
 const BD_CENTER: [number, number] = [23.45, 90.75];
@@ -113,13 +113,6 @@ function useFocusSite(items: BreedingSite[] | undefined, onFocus: (s: BreedingSi
   }, [focusId, items, done, onFocus]);
 }
 
-const RECOMMEND: Record<string, string> = {
-  critical: "Immediate action: empty and scrub containers today, notify local health office, re-inspect in 48 h.",
-  high: "Empty, scrub and cover water sources within 24 h and check neighbouring containers.",
-  moderate: "Schedule an inspection this week and remove unnecessary water-holding objects.",
-  low: "Continue routine weekly checks.",
-};
-
 function SelectionPanel({ sel, onClose }: { sel: NonNullable<Selection>; onClose: () => void }) {
   const deviceId = sel.kind === "device" ? sel.item.id : sel.item.device_id;
   const live = useLive({ device_id: deviceId ?? "__none__" });
@@ -127,24 +120,24 @@ function SelectionPanel({ sel, onClose }: { sel: NonNullable<Selection>; onClose
   const readings = deviceId ? live.data?.devices[0]?.readings ?? [] : [];
   const history = (det.data?.items ?? []).filter((d) => (sel.kind === "site" ? d.site_id === sel.item.id : true)).slice(0, 5);
   const level = sel.kind === "site" ? sel.item.risk.level : null;
-  const { t, tx } = useTranslation();
+  const { t, tx, isBn, locale } = useTranslation();
   const citizen = sel.kind === "site" ? sel.item.citizen : null;
 
   return (
     <Card>
       <CardHeader className="flex-row items-start justify-between">
         <div>
-          <p className="text-xs uppercase tracking-wide text-muted-foreground">{sel.kind === "device" ? "Monitoring device" : "Breeding site"}</p>
+          <p className="text-xs uppercase tracking-wide text-muted-foreground">{sel.kind === "device" ? t("mapPage.monitoringDevice") : t("mapPage.breedingSite")}</p>
           <CardTitle className="mt-1">{sel.item.name}</CardTitle>
           <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground"><MapPin className="size-3" /> {sel.item.location_name}, {sel.item.area}</p>
         </div>
-        <Button variant="ghost" size="icon-sm" onClick={onClose} aria-label="Close details"><X /></Button>
+        <Button variant="ghost" size="icon-sm" onClick={onClose} aria-label={t("ui.closeDetails")}><X /></Button>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="divide-y">
           {sel.kind === "site" ? (
             <>
-              <KeyValue label="Site ID" value={sel.item.id} />
+              <KeyValue label={t("mapPage.siteId")} value={sel.item.id} />
               <KeyValue label={t("sites.th.source")} value={<SourceBadge source={sel.item.source} />} />
               {citizen && (
                 <>
@@ -154,33 +147,33 @@ function SelectionPanel({ sel, onClose }: { sel: NonNullable<Selection>; onClose
                   {citizen.area_description && <KeyValue label={t("sites.kv.reportedArea")} value={citizen.area_description} />}
                 </>
               )}
-              <KeyValue label="Source type" value={tx(`categories.${sel.item.category}`, sel.item.category_label)} />
-              <KeyValue label="Larvae status" value={sel.item.larvae_detected
+              <KeyValue label={t("mapPage.sourceType")} value={tx(`categories.${sel.item.category}`, sel.item.category_label)} />
+              <KeyValue label={t("mapPage.larvaeStatus")} value={sel.item.larvae_detected
                 ? (citizen && sel.item.verification_status !== "verified"
                   ? <Badge variant="warning">{t("sites.larvaeSuspected", { count: sel.item.larva_count })}</Badge>
-                  : <Badge variant="danger">Detected · {sel.item.larva_count}</Badge>)
-                : <Badge variant="success">Not detected</Badge>} />
-              <KeyValue label="Species" value={sel.item.species_name ? <i>{sel.item.species_name}</i> : "—"} />
-              <KeyValue label="Status" value={<SiteStatusBadge status={sel.item.status} />} />
-              <KeyValue label="Risk classification" value={<RiskBadge level={sel.item.risk.level} score={sel.item.risk.score} />} />
-              <KeyValue label="Device ID" value={sel.item.device_id ?? "Manual inspection"} />
+                  : <Badge variant="danger">{t("detect.detectedN", { n: sel.item.larva_count })}</Badge>)
+                : <Badge variant="success">{t("ui.notDetected")}</Badge>} />
+              <KeyValue label={t("ui.species")} value={sel.item.species_name ? <i>{sel.item.species_name}</i> : "—"} />
+              <KeyValue label={t("ui.status")} value={<SiteStatusBadge status={sel.item.status} />} />
+              <KeyValue label={t("mapPage.riskClass")} value={<RiskBadge level={sel.item.risk.level} score={sel.item.risk.score} />} />
+              <KeyValue label={t("ui.deviceId")} value={sel.item.device_id ?? t("mapPage.manual")} />
             </>
           ) : (
             <>
-              <KeyValue label="Device ID" value={sel.item.id} />
-              <KeyValue label="Type" value={sel.item.type_label} />
-              <KeyValue label="Status" value={<DeviceStatusBadge status={sel.item.status} />} />
-              <KeyValue label="Linked sites" value={sel.item.linked_sites.join(", ") || "—"} />
+              <KeyValue label={t("ui.deviceId")} value={sel.item.id} />
+              <KeyValue label={t("ui.type")} value={tx(`deviceType.${sel.item.type}Long`, sel.item.type_label)} />
+              <KeyValue label={t("ui.status")} value={<DeviceStatusBadge status={sel.item.status} />} />
+              <KeyValue label={t("mapPage.linkedSites")} value={sel.item.linked_sites.join(", ") || "—"} />
             </>
           )}
         </div>
         {readings.length > 0 && (
           <div>
-            <p className="mb-1.5 text-sm font-semibold">Environmental readings</p>
+            <p className="mb-1.5 text-sm font-semibold">{t("mapPage.readings")}</p>
             <div className="grid grid-cols-2 gap-1.5">
               {readings.slice(0, 8).map((r) => (
                 <div key={r.key} className="rounded-md border p-2">
-                  <p className="truncate text-[11px] text-muted-foreground">{r.label}</p>
+                  <p className="truncate text-[11px] text-muted-foreground" title={r.label}>{isBn ? tx(`sensors.${r.key}`, r.label) : r.label}</p>
                   <div className="flex items-center justify-between gap-1">
                     <span className="text-sm font-semibold tabular-nums">{r.value} <span className="text-[10px] font-normal">{r.unit !== "pH" && r.unit}</span></span>
                     <ReadingBadge status={r.status} />
@@ -191,21 +184,21 @@ function SelectionPanel({ sel, onClose }: { sel: NonNullable<Selection>; onClose
           </div>
         )}
         <div>
-          <p className="mb-1.5 text-sm font-semibold">Detection history</p>
-          {history.length === 0 ? <p className="text-xs text-muted-foreground">No recent detections recorded.</p> : (
+          <p className="mb-1.5 text-sm font-semibold">{t("mapPage.history")}</p>
+          {history.length === 0 ? <p className="text-xs text-muted-foreground">{t("mapPage.noHistory")}</p> : (
             <ul className="space-y-1 text-xs">
               {history.map((d) => (
                 <li key={d.id} className="flex justify-between gap-2 rounded bg-muted/50 px-2 py-1">
-                  <span>{formatDateTime(d.timestamp)}</span>
-                  <span>{d.larvae_detected ? `${d.larva_count} larvae` : "No larvae"}{d.species_name ? ` · ${d.species_name}` : ""}</span>
+                  <span>{formatDateTime(d.timestamp, locale)}</span>
+                  <span>{d.larvae_detected ? t("mapPage.larvaeN", { n: d.larva_count }) : t("detect.larvaeNo")}{d.species_name ? ` · ${d.species_name}` : ""}</span>
                 </li>
               ))}
             </ul>
           )}
         </div>
-        {level && <Notice tone={LEVEL_RANK[level] >= 2 ? "red" : "green"}><b>Recommended action:</b> {RECOMMEND[level]}</Notice>}
+        {level && <Notice tone={LEVEL_RANK[level] >= 2 ? "red" : "green"}><b>{t("mapPage.recommended")}</b> {t(`mapPage.recommend.${level}`)}</Notice>}
         <Button variant="outline" size="sm" className="w-full" asChild>
-          <Link to={sel.kind === "site" ? `/breeding-sites?site=${sel.item.id}` : `/devices/${sel.item.id}`}>Open full record</Link>
+          <Link to={sel.kind === "site" ? `/breeding-sites?site=${sel.item.id}` : `/devices/${sel.item.id}`}>{t("mapPage.openRecord")}</Link>
         </Button>
       </CardContent>
     </Card>
@@ -219,7 +212,7 @@ export default function MapPage() {
   const [layers, setLayers] = useState({ devices: true, sites: true, citizen: true, resolved: true, zones: true });
   const [legendOpen, setLegendOpen] = useState(false);
   const [touchHint, setTouchHint] = useState(false);
-  const { t, tx } = useTranslation();
+  const { t, tx, num } = useTranslation();
   const [riskFilter, setRiskFilter] = useState("all");
   const [detection, setDetection] = useState("all");
   const [query, setQuery] = useState("");
@@ -276,8 +269,8 @@ export default function MapPage() {
   const err = sites.error || devices.error;
   return (
     <>
-      <PageHeader title="Geographic Surveillance & Risk Map" description="Monitoring devices and breeding sites across Bangladesh. Click a marker for details." />
-      <div className="mb-4"><Notice tone="amber" icon={<MapPin />}><b>Demonstration environment.</b> Coordinates, devices and readings are simulated and do not represent real public-health surveillance data.</Notice></div>
+      <PageHeader title={t("mapPage.title")} description={t("mapPage.desc")} />
+      <div className="mb-4"><Notice tone="amber" icon={<MapPin />}><b>{t("mapPage.demo")}</b> {t("mapPage.demoBody")}</Notice></div>
       {err ? <ErrorState error={err} /> : (
         <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
           <div className="space-y-4">
@@ -286,30 +279,30 @@ export default function MapPage() {
                 <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); search(); }}>
                   <div className="relative flex-1">
                     <Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" />
-                    <Input className="pl-9" placeholder="Search location (e.g. Mirpur, Chattogram)" value={query} onChange={(e) => setQuery(e.target.value)} list="map-locations" />
+                    <Input className="pl-9" type="search" placeholder={t("mapPage.searchPh")} aria-label={t("mapPage.searchPh")} value={query} onChange={(e) => setQuery(e.target.value)} list="map-locations" />
                     <datalist id="map-locations">{meta?.locations.map((l) => <option key={l.id} value={l.zone} />)}</datalist>
                   </div>
-                  <Button type="submit" variant="outline" size="icon" aria-label="Find location"><Crosshair /></Button>
+                  <Button type="submit" variant="outline" size="icon" aria-label={t("mapPage.find")}><Crosshair /></Button>
                 </form>
-                <Select ariaLabel="Risk filter" value={riskFilter} onValueChange={setRiskFilter} options={[{ value: "all", label: "All risk levels" }, ...RISK_ORDER.map((r) => ({ value: r, label: `${RISK_LABEL[r]} risk` }))]} />
-                <Select ariaLabel="Detection type" value={detection} onValueChange={setDetection} options={[
-                  { value: "all", label: "All detection types" }, { value: "larvae", label: "Larvae detected" },
-                  { value: "aedes", label: "Aedes identified" }, { value: "no_larvae", label: "No larvae" },
+                <Select ariaLabel={t("mapPage.riskFilter")} value={riskFilter} onValueChange={setRiskFilter} options={[{ value: "all", label: t("mapPage.allRisk") }, ...RISK_ORDER.map((r) => ({ value: r, label: t("risk.levelRisk", { level: t(`risk.${r}`) }) }))]} />
+                <Select ariaLabel={t("mapPage.detectionType")} value={detection} onValueChange={setDetection} options={[
+                  { value: "all", label: t("mapPage.allDetection") }, { value: "larvae", label: t("detect.larvaeYes") },
+                  { value: "aedes", label: t("mapPage.aedes") }, { value: "no_larvae", label: t("detect.larvaeNo") },
                 ]} />
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-4 text-sm">
-                <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground"><Layers className="size-3.5" /> Layers</span>
-                {([["devices", "Monitoring devices"], ["sites", "Active breeding sites"], ["citizen", t("map.citizenLayer")], ["resolved", "Resolved / cleaned"], ["zones", "Risk zones"]] as const).map(([k, label]) => (
-                  <label key={k} className="flex items-center gap-1.5">
+                <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground"><Layers className="size-3.5" /> {t("mapPage.layers")}</span>
+                {([["devices", t("mapPage.layerDevices")], ["sites", t("mapPage.layerSites")], ["citizen", t("map.citizenLayer")], ["resolved", t("mapPage.layerResolved")], ["zones", t("mapPage.layerZones")]] as const).map(([k, label]) => (
+                  <label key={k} className="flex cursor-pointer items-center gap-1.5">
                     <Checkbox checked={layers[k]} onCheckedChange={(c) => setLayers((l) => ({ ...l, [k]: !!c }))} /> {label}
                   </label>
                 ))}
-                <Button variant="ghost" size="sm" onClick={() => setFly([BD_CENTER[0], BD_CENTER[1], 7])}>Reset view</Button>
+                <Button variant="ghost" size="sm" onClick={() => setFly([BD_CENTER[0], BD_CENTER[1], 7])}>{t("mapPage.reset")}</Button>
               </div>
             </Card>
 
             <Card className="relative h-[clamp(340px,64dvh,620px)] overflow-hidden">
-              {sites.isLoading || devices.isLoading ? <div className="p-6"><LoadingState label="Loading map data…" /></div> : (
+              {sites.isLoading || devices.isLoading ? <div className="p-6"><LoadingState label={t("mapPage.loading")} /></div> : (
                 <MapContainer center={BD_CENTER} zoom={7} scrollWheelZoom className="h-full w-full">
                   <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
                   <FlyTo target={fly} />
@@ -324,9 +317,9 @@ export default function MapPage() {
                     <CircleMarker key={d.id} center={offset(d.lat, d.lng, (i % 2) + 1)} radius={7}
                       pathOptions={{ color: "#fff", weight: 2, fillColor: d.status === "online" ? "#2563eb" : d.status === "offline" ? "#64748b" : "#f59e0b", fillOpacity: 1 }}
                       eventHandlers={{ click: () => setSelected({ kind: "device", item: d }) }}>
-                      <LTooltip>{d.id} · {d.status}</LTooltip>
+                      <LTooltip>{d.id} · {t(`deviceStatus.${d.status}`)}</LTooltip>
                       <Popup>
-                        <b>{d.name}</b><br />{d.id} · {d.type_label}<br />Status: {d.status} · Battery {d.battery}%<br />{d.location_name}
+                        <b>{d.name}</b><br />{d.id} · {tx(`deviceType.${d.type}`, d.type_label)}<br />{t("mapPage.popupDevice", { status: t(`deviceStatus.${d.status}`), n: d.battery })}<br />{d.location_name}
                       </Popup>
                     </CircleMarker>
                   ))}
@@ -354,11 +347,11 @@ export default function MapPage() {
                       <CircleMarker key={s.id} center={offset(s.lat, s.lng, i % 7)} radius={resolved ? 6 : 6 + LEVEL_RANK[s.risk.level] * 2}
                         pathOptions={{ color: resolved ? "#10b981" : "#fff", weight: 2, fillColor: resolved ? "#d1fae5" : RISK_COLORS[s.risk.level], fillOpacity: 0.95 }}
                         eventHandlers={{ click: () => setSelected({ kind: "site", item: s }) }}>
-                        <LTooltip>{s.id} · {RISK_LABEL[s.risk.level]}</LTooltip>
+                        <LTooltip>{s.id} · {t(`risk.${s.risk.level}`)}</LTooltip>
                         <Popup>
-                          <b>{s.name}</b> ({s.id})<br />{s.category_label} · {s.location_name}<br />
-                          Larvae: {s.larvae_detected ? `${s.larva_count} detected` : "not detected"}{s.species_name ? ` · ${s.species_name}` : ""}<br />
-                          Risk: {RISK_LABEL[s.risk.level]} ({s.risk.score}) · Status: {s.status.replace("_", " ")}
+                          <b>{s.name}</b> ({s.id})<br />{tx(`categories.${s.category}`, s.category_label)} · {s.location_name}<br />
+                          {t("mapPage.popupLarvae", { value: s.larvae_detected ? t("mapPage.popupDetected", { n: s.larva_count }) : t("ui.notDetected") })}{s.species_name ? ` · ${s.species_name}` : ""}<br />
+                          {t("mapPage.popupRisk", { level: t(`risk.${s.risk.level}`), score: s.risk.score, status: tx(`siteStatus.${s.status}`, s.status) })}
                         </Popup>
                       </CircleMarker>
                     );
@@ -377,11 +370,11 @@ export default function MapPage() {
               </button>
               <div className={cn("glass absolute bottom-3 left-3 z-[400] rounded-xl border p-2.5 text-xs shadow-lg max-sm:bottom-16", legendOpen ? "block" : "hidden sm:block")}>
                 <p className="mb-1 font-semibold">{t("map.legend")}</p>
-                {RISK_ORDER.map((r) => <p key={r} className="flex items-center gap-1.5"><span className="size-2.5 rounded-full" style={{ background: RISK_COLORS[r] }} />{RISK_LABEL[r]} risk site</p>)}
+                {RISK_ORDER.map((r) => <p key={r} className="flex items-center gap-1.5"><span className="size-2.5 rounded-full" style={{ background: RISK_COLORS[r] }} />{t("mapPage.riskSite", { level: t(`risk.${r}`) })}</p>)}
                 <p className="flex items-center gap-1.5"><span className="size-2.5 rotate-45 rounded-[50%_50%_50%_0] bg-violet-600" />{t("map.citizenLegend")}</p>
-                <p className="flex items-center gap-1.5"><span className="size-2.5 rounded-full border border-emerald-500 bg-emerald-100" />Resolved site</p>
-                <p className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-blue-600" />Device online</p>
-                <p className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-slate-500" />Device offline</p>
+                <p className="flex items-center gap-1.5"><span className="size-2.5 rounded-full border border-emerald-500 bg-emerald-100" />{t("mapPage.resolvedSite")}</p>
+                <p className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-blue-600" />{t("mapPage.deviceOnline")}</p>
+                <p className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-slate-500" />{t("mapPage.deviceOffline")}</p>
               </div>
             </Card>
           </div>
@@ -389,12 +382,12 @@ export default function MapPage() {
           <div className="space-y-4">
             {selected ? <SelectionPanel sel={selected} onClose={() => setSelected(null)} /> : (
               <Card className="p-5 text-sm text-muted-foreground">
-                <p className="flex items-center gap-2 font-medium text-foreground"><Target className="size-4 text-primary" /> Select a marker</p>
-                <p className="mt-1">Click a breeding site or device on the map to view readings, detection history and recommended actions.</p>
+                <p className="flex items-center gap-2 font-medium text-foreground"><Target className="size-4 text-primary" /> {t("mapPage.selectMarker")}</p>
+                <p className="mt-1">{t("mapPage.hint")}</p>
               </Card>
             )}
             <Card>
-              <CardHeader><CardTitle>Regional Summary</CardTitle></CardHeader>
+              <CardHeader><CardTitle>{t("mapPage.regional")}</CardTitle></CardHeader>
               <CardContent className="space-y-2">
                 {regional.map((r) => {
                   const loc = meta?.locations.find((l) => l.area === r.area);
@@ -402,12 +395,12 @@ export default function MapPage() {
                     <button key={r.area} onClick={() => loc && setFly([loc.lat, loc.lng, 11])} className="w-full cursor-pointer rounded-lg border p-3 text-left hover:bg-muted/50">
                       <div className="flex items-center justify-between">
                         <span className="font-medium">{r.area}</span>
-                        {r.high > 0 ? <Badge variant="danger">{r.high} high-risk</Badge> : <Badge variant="success">No high-risk</Badge>}
+                        {r.high > 0 ? <Badge variant="danger">{t("mapPage.highRisk", { n: r.high })}</Badge> : <Badge variant="success">{t("mapPage.noHighRisk")}</Badge>}
                       </div>
                       <div className="mt-1.5 grid grid-cols-3 gap-2 text-xs text-muted-foreground">
-                        <span><b className="text-foreground">{r.sites}</b> sites</span>
-                        <span><b className="text-foreground">{r.larvae}</b> w/ larvae</span>
-                        <span className="flex items-center gap-1"><Cpu className="size-3" /><b className="text-foreground">{r.online}/{r.devices}</b> online</span>
+                        <span><b className="text-foreground">{num(r.sites)}</b> {t("mapPage.sites")}</span>
+                        <span><b className="text-foreground">{num(r.larvae)}</b> {t("mapPage.withLarvae")}</span>
+                        <span className="flex items-center gap-1"><Cpu className="size-3" /><b className="text-foreground">{num(r.online)}/{num(r.devices)}</b> {t("mapPage.online")}</span>
                       </div>
                     </button>
                   );

@@ -3,6 +3,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { toast } from "sonner";
 import { useSettings } from "@/context/settings";
 import { errorMessage } from "@/lib/api";
+import { translateNow } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n";
 import { api } from "@/services/api";
 import type { CitizenReportInput, DeviceInput, DeviceUpdateInput, ReportFilters, RiskScoreInput, SiteAction, SiteCreateInput } from "@/types";
@@ -157,7 +158,7 @@ export function useDeviceMutations() {
   const create = useMutation({
     mutationFn: (body: DeviceInput) => api.createDevice(body),
     onSuccess: (d) => {
-      toast.success(`Demo device ${d.id} added`);
+      toast.success(translateNow("ui.deviceAdded", { id: d.id }));
       refresh();
     },
     onError: (e) => toast.error(errorMessage(e)),
@@ -165,7 +166,7 @@ export function useDeviceMutations() {
   const update = useMutation({
     mutationFn: ({ id, body }: { id: string; body: DeviceUpdateInput }) => api.updateDevice(id, body),
     onSuccess: (d) => {
-      toast.success(`${d.id} updated`);
+      toast.success(translateNow("ui.deviceUpdated", { id: d.id }));
       refresh();
     },
     onError: (e) => toast.error(errorMessage(e)),
@@ -173,7 +174,7 @@ export function useDeviceMutations() {
   const remove = useMutation({
     mutationFn: (id: string) => api.deleteDevice(id),
     onSuccess: (_, id) => {
-      toast.success(`${id} removed`);
+      toast.success(translateNow("ui.deviceRemoved", { id }));
       refresh();
     },
     onError: (e) => toast.error(errorMessage(e)),

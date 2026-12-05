@@ -4,12 +4,14 @@ import { Outlet, useLocation } from "react-router-dom";
 import { LoadingState } from "@/components/shared";
 import { useSettings } from "@/context/settings";
 import { useAlertNotifier } from "@/hooks/useAlertNotifier";
+import { useTranslation } from "@/lib/i18n";
 import { Sidebar } from "./Sidebar";
 import { Topbar } from "./Topbar";
 
 export function AppLayout() {
   const { settings, update } = useSettings();
   const { pathname } = useLocation();
+  const { t } = useTranslation();
   useAlertNotifier();
   return (
     <div className="flex h-dvh overflow-hidden">
@@ -26,7 +28,7 @@ export function AppLayout() {
               transition={{ duration: 0.18 }}
               className="mx-auto w-full max-w-[1600px] p-4 md:p-6"
             >
-              <Suspense fallback={<LoadingState label="Loading page…" />}>
+              <Suspense fallback={<LoadingState label={t("ui.loadingPage")} />}>
                 <Outlet />
               </Suspense>
             </motion.div>

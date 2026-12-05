@@ -5,6 +5,7 @@ import {
 import { motion } from "motion/react";
 import { Card } from "@/components/ui/primitives";
 import { formatTime } from "@/lib/format";
+import { useTranslation } from "@/lib/i18n";
 import { READING_TEXT } from "@/lib/status";
 import { cn } from "@/lib/utils";
 import type { SensorDefinition, SensorReading } from "@/types";
@@ -19,12 +20,13 @@ export const SENSOR_ICONS: Record<string, LucideIcon> = {
 export const sensorIcon = (key: string) => SENSOR_ICONS[key] ?? Gauge;
 
 const STATUS_COLOR = { normal: "#10b981", warning: "#f59e0b", critical: "#dc2626" };
-const SENSOR_STATUS_TEXT = { ok: "Sensor OK", stale: "Stale", no_signal: "No signal", calibration_due: "Calibration due" };
 
 export function ReadingCard({ reading, def, selected, onSelect }: {
   reading: SensorReading; def?: SensorDefinition; selected?: boolean; onSelect?: () => void;
 }) {
   const Icon = sensorIcon(reading.key);
+  const { t, tx, isBn, digits } = useTranslation();
+  const label = isBn ? tx(`sensors.${reading.key}`, reading.label) : reading.label;
   return (
     <motion.div layout>
       <Card
@@ -37,23 +39,23 @@ export function ReadingCard({ reading, def, selected, onSelect }: {
         <div className="flex items-center justify-between gap-2">
           <span className="flex min-w-0 items-center gap-2 text-sm font-medium">
             <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-accent text-accent-foreground"><Icon className="size-4" /></span>
-            <span className="truncate">{reading.label}</span>
+            <span className="truncate" title={label}>{label}</span>
           </span>
-          {def && <InfoTip text={<><b>{def.description}</b><br />{def.importance}<br /><i>Normal range: {def.normal[0]}–{def.normal[1]} {def.unit}</i></>} />}
+          {def && <InfoTip text={<><b>{def.description}</b><br />{def.importance}<br /><i>{t("sensorCard.normalRange", { min: def.normal[0], max: def.normal[1], unit: def.unit })}</i></>} />}
         </div>
         <div className="mt-2 flex items-end justify-between gap-2">
           <p className={cn("text-2xl font-semibold tabular-nums", READING_TEXT[reading.status])}>
-            {reading.value.toLocaleString()}
+            {digits(reading.value.toLocaleString("en-US"))}
             <span className="ml-1 text-xs font-normal text-muted-foreground">{reading.unit}</span>
           </p>
           <ReadingBadge status={reading.status} />
         </div>
         <Sparkline data={reading.trend} color={STATUS_COLOR[reading.status]} />
         <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-          <span>{SENSOR_STATUS_TEXT[reading.sensor_status]}</span>
+          <span>{tx(`sensorStatus.${reading.sensor_status}`, reading.sensor_status)}</span>
           <span>
-            {reading.change !== 0 && <span className={reading.change > 0 ? "text-amber-600" : "text-sky-600"}>{reading.change > 0 ? "▲" : "▼"} {Math.abs(reading.change)} · </span>}
-            {formatTime(reading.updated_at, true)}
+            {reading.change !== 0 && <span className={reading.change > 0 ? "text-amber-600" : "text-sky-600"}>{reading.change > 0 ? "▲" : "▼"} {digits(String(Math.abs(reading.change)))} · </span>}
+            {digits(formatTime(reading.updated_at, true))}
           </span>
         </div>
       </Card>

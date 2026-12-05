@@ -12,15 +12,17 @@ import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle } from
 import { useSettings } from "@/context/settings";
 import { useDevice, useHistory, useLive, useLocations, useSensors } from "@/hooks/queries";
 import { timeAgo } from "@/lib/format";
+import { useTranslation, type TKey } from "@/lib/i18n";
 import { cn, titleCase } from "@/lib/utils";
 
-const RANGES = [
-  { value: "6", label: "Last 6 hours" }, { value: "24", label: "Last 24 hours" },
-  { value: "72", label: "Last 3 days" }, { value: "168", label: "Last 7 days" },
+const RANGES: { value: string; key: TKey }[] = [
+  { value: "6", key: "ranges.h6" }, { value: "24", key: "ranges.h24" }, { value: "72", key: "ranges.h72" }, { value: "168", key: "ranges.h168" },
 ];
 
 export default function MonitoringPage() {
   const { settings, update } = useSettings();
+  const { t, tx, isBn, locale } = useTranslation();
+  const ago = (iso: string) => timeAgo(iso, locale);
   const [area, setArea] = useState("all");
   const [location, setLocation] = useState("all");
   const [sensor, setSensor] = useState("all");
@@ -44,55 +46,58 @@ export default function MonitoringPage() {
   const defs = useMemo(() => Object.fromEntries((catalog ?? []).map((c) => [c.key, c])), [catalog]);
 
   const locOptions = (meta?.locations ?? []).filter((l) => area === "all" || l.area === area);
+  const ranges = RANGES.map((r) => ({ value: r.value, label: t(r.key) }));
+  const sensorName = (key: string, label: string) => (isBn ? tx(`sensors.${key}`, label) : label);
+  const series = history.data?.series[0];
 
   return (
     <>
       <PageHeader
-        title="Live IoT Monitoring"
-        description="Simulated sensor readings from field devices. Values refresh automatically — click any parameter to see its history."
+        title={t("mon.title")}
+        description={t("mon.desc")}
         actions={
           <Button variant={settings.liveUpdates ? "outline" : "default"} onClick={() => update({ liveUpdates: !settings.liveUpdates })}>
-            {settings.liveUpdates ? <><Pause /> Pause live updates</> : <><Play /> Resume live updates</>}
+            {settings.liveUpdates ? <><Pause /> {t("mon.pause")}</> : <><Play /> {t("mon.resume")}</>}
           </Button>
         }
       />
 
       <Card className="mb-5 p-4">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          <Select ariaLabel="Area" value={area} onValueChange={(v) => { setArea(v); setLocation("all"); }}
-            options={[{ value: "all", label: "All areas" }, ...(meta?.areas ?? []).map((a) => ({ value: a, label: a }))]} />
-          <Select ariaLabel="Location" value={location} onValueChange={setLocation}
-            options={[{ value: "all", label: "All locations" }, ...locOptions.map((l) => ({ value: l.id, label: l.name }))]} />
-          <Select ariaLabel="Device" value={deviceId ?? ""} onValueChange={setDeviceId} placeholder="Select device"
+          <Select ariaLabel={t("ui.area")} value={area} onValueChange={(v) => { setArea(v); setLocation("all"); }}
+            options={[{ value: "all", label: t("ui.allAreas") }, ...(meta?.areas ?? []).map((a) => ({ value: a, label: a }))]} />
+          <Select ariaLabel={t("ui.location")} value={location} onValueChange={setLocation}
+            options={[{ value: "all", label: t("ui.allLocations") }, ...locOptions.map((l) => ({ value: l.id, label: l.name }))]} />
+          <Select ariaLabel={t("ui.device")} value={deviceId ?? ""} onValueChange={setDeviceId} placeholder={t("ui.selectDevice")}
             options={devices.map((d) => ({ value: d.device_id, label: `${d.device_id} · ${d.device_name}` }))} />
-          <Select ariaLabel="Sensor type" value={sensor} onValueChange={(v) => { setSensor(v); setSelectedSensor(v === "all" ? null : v); }}
-            options={[{ value: "all", label: "All sensor types" }, ...(catalog ?? []).map((c) => ({ value: c.key, label: c.label }))]} />
-          <Select ariaLabel="Date range" value={hours} onValueChange={setHours} options={RANGES} />
+          <Select ariaLabel={t("mon.sensorType")} value={sensor} onValueChange={(v) => { setSensor(v); setSelectedSensor(v === "all" ? null : v); }}
+            options={[{ value: "all", label: t("mon.allSensors") }, ...(catalog ?? []).map((c) => ({ value: c.key, label: sensorName(c.key, c.label) }))]} />
+          <Select ariaLabel={t("ui.dateRange")} value={hours} onValueChange={setHours} options={ranges} />
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           <span className={cn("size-2 rounded-full", settings.liveUpdates ? "animate-pulse bg-emerald-500" : "bg-slate-400")} />
-          {settings.liveUpdates ? `Live · refreshing every ${settings.refreshSeconds}s` : "Live updates paused"}
-          {live.data && <span>· last update {timeAgo(live.data.generated_at)}</span>}
-          <span>· {devices.length} device(s) match</span>
+          {settings.liveUpdates ? t("mon.liveEvery", { s: settings.refreshSeconds }) : t("mon.paused")}
+          {live.data && <span>{t("mon.lastUpdate", { ago: ago(live.data.generated_at) })}</span>}
+          <span>{t("mon.matching", { n: devices.length })}</span>
         </div>
       </Card>
 
       {live.error ? <ErrorState error={live.error} onRetry={live.refetch} /> : live.isLoading ? <GridSkeleton count={8} /> : devices.length === 0 ? (
-        <EmptyState title="No devices match these filters" description="Try another area, location or sensor type." />
+        <EmptyState title={t("mon.emptyTitle")} description={t("mon.emptyDesc")} />
       ) : (
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-[300px_1fr]">
           <Card className="h-fit xl:sticky xl:top-4">
-            <CardHeader><CardTitle>Devices</CardTitle><CardDescription>Select a device to inspect</CardDescription></CardHeader>
+            <CardHeader><CardTitle>{t("mon.devices")}</CardTitle><CardDescription>{t("mon.devicesDesc")}</CardDescription></CardHeader>
             <CardContent className="max-h-[70vh] space-y-1.5 overflow-y-auto scroll-thin">
               {devices.map((d) => (
-                <button key={d.device_id} onClick={() => setDeviceId(d.device_id)}
+                <button key={d.device_id} onClick={() => setDeviceId(d.device_id)} aria-pressed={d.device_id === deviceId}
                   className={cn("w-full cursor-pointer rounded-lg border p-3 text-left transition-colors hover:bg-muted/60", d.device_id === deviceId && "border-primary bg-accent/60")}>
                   <div className="flex items-start justify-between gap-2">
                     <span className="min-w-0 text-sm font-medium [overflow-wrap:anywhere]">{d.device_name}</span>
                     <DeviceStatusBadge status={d.status} />
                   </div>
                   <p className="mt-0.5 text-xs text-muted-foreground">{d.device_id} · {d.area}</p>
-                  {d.warnings > 0 && <Badge variant="warning" className="mt-1.5">{d.warnings} reading(s) need attention</Badge>}
+                  {d.warnings > 0 && <Badge variant="warning" className="mt-1.5">{t("mon.attention", { n: d.warnings })}</Badge>}
                 </button>
               ))}
             </CardContent>
@@ -109,10 +114,10 @@ export default function MonitoringPage() {
                     </div>
                     <p className="mt-1 flex items-center gap-1 text-sm text-muted-foreground"><MapPin className="size-3.5" /> {current.location_name}, {current.area} · {current.device_id}</p>
                   </div>
-                  <Button variant="outline" size="sm" asChild><Link to={`/devices/${current.device_id}`}><Cpu /> Device details</Link></Button>
+                  <Button variant="outline" size="sm" asChild><Link to={`/devices/${current.device_id}`}><Cpu /> {t("mon.details")}</Link></Button>
                 </div>
-                {current.status === "offline" && <div className="mt-3"><Notice tone="red">This device is offline. Showing the last values received {timeAgo(current.last_seen)}.</Notice></div>}
-                {current.status === "maintenance" && <div className="mt-3"><Notice>Device is in maintenance mode — sensors are due for calibration, readings may be inaccurate.</Notice></div>}
+                {current.status === "offline" && <div className="mt-3"><Notice tone="red">{t("mon.offline", { ago: ago(current.last_seen) })}</Notice></div>}
+                {current.status === "maintenance" && <div className="mt-3"><Notice>{t("mon.maintenance")}</Notice></div>}
               </Card>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-4">
@@ -124,30 +129,30 @@ export default function MonitoringPage() {
               <div className="grid grid-cols-1 gap-6 2xl:grid-cols-3">
                 <Card className="2xl:col-span-2">
                   <CardHeader>
-                    <CardTitle>{history.data?.series[0]?.label ?? "History"} — {RANGES.find((r) => r.value === hours)?.label}</CardTitle>
-                    <CardDescription>Shaded band shows the expected (normal) range. Min {history.data?.series[0]?.min} · Avg {history.data?.series[0]?.avg} · Max {history.data?.series[0]?.max}</CardDescription>
+                    <CardTitle>{series ? sensorName(series.key, series.label) : t("mon.history")} — {ranges.find((r) => r.value === hours)?.label}</CardTitle>
+                    <CardDescription>{t("mon.band")} {series && t("ui.minAvgMax", { min: series.min, avg: series.avg, max: series.max })}</CardDescription>
                   </CardHeader>
                   <CardContent>
-                    {history.data?.series[0] ? <HistoryChart series={history.data.series[0]} hours={Number(hours)} /> : <LoadingState rows={1} />}
+                    {series ? <HistoryChart series={series} hours={Number(hours)} /> : <LoadingState rows={1} />}
                     {activeSensor && defs[activeSensor] && (
-                      <p className="mt-3 rounded-md bg-muted/60 p-3 text-xs text-muted-foreground"><b className="text-foreground">Why it matters:</b> {defs[activeSensor].importance} <b className="text-foreground">Limitation:</b> {defs[activeSensor].limitation}</p>
+                      <p className="mt-3 rounded-md bg-muted/60 p-3 text-xs text-muted-foreground"><b className="text-foreground">{t("ui.whyMatters")}</b> {defs[activeSensor].importance} <b className="text-foreground">{t("ui.limitation")}</b> {defs[activeSensor].limitation}</p>
                     )}
                   </CardContent>
                 </Card>
                 <Card>
-                  <CardHeader><CardTitle>Site Context</CardTitle><CardDescription>Physical setting the device monitors</CardDescription></CardHeader>
+                  <CardHeader><CardTitle>{t("mon.context")}</CardTitle><CardDescription>{t("mon.contextDesc")}</CardDescription></CardHeader>
                   <CardContent className="divide-y">
                     {detail.data ? (
                       <>
-                        <KeyValue label="Location type" value={titleCase(detail.data.site_context.placement)} />
-                        <KeyValue label="Container" value={detail.data.site_context.covered ? "Covered" : "Uncovered"} />
-                        <KeyValue label="Sun exposure" value={titleCase(detail.data.site_context.sun_exposure)} />
-                        <KeyValue label="Drainage" value={titleCase(detail.data.site_context.drainage)} />
-                        <KeyValue label="Water stagnation" value={titleCase(detail.data.site_context.stagnation_status)} />
-                        <KeyValue label="Container material" value={titleCase(detail.data.site_context.container_material)} />
-                        <KeyValue label="Last rainfall" value={detail.data.site_context.last_rainfall} />
-                        <KeyValue label="Water accumulation" value={titleCase(detail.data.site_context.water_accumulation)} />
-                        <KeyValue label="Camera" value={<span className="inline-flex items-center gap-1"><Camera className="size-3.5" />{titleCase(detail.data.camera_status)}</span>} />
+                        <KeyValue label={t("mon.ctx.placement")} value={titleCase(detail.data.site_context.placement)} />
+                        <KeyValue label={t("mon.ctx.container")} value={detail.data.site_context.covered ? t("mon.ctx.covered") : t("mon.ctx.uncovered")} />
+                        <KeyValue label={t("mon.ctx.sun")} value={titleCase(detail.data.site_context.sun_exposure)} />
+                        <KeyValue label={t("mon.ctx.drainage")} value={titleCase(detail.data.site_context.drainage)} />
+                        <KeyValue label={t("mon.ctx.stagnation")} value={titleCase(detail.data.site_context.stagnation_status)} />
+                        <KeyValue label={t("mon.ctx.material")} value={titleCase(detail.data.site_context.container_material)} />
+                        <KeyValue label={t("mon.ctx.rainfall")} value={detail.data.site_context.last_rainfall} />
+                        <KeyValue label={t("mon.ctx.accumulation")} value={titleCase(detail.data.site_context.water_accumulation)} />
+                        <KeyValue label={t("ui.camera")} value={<span className="inline-flex items-center gap-1"><Camera className="size-3.5" />{tx(`camera.${detail.data.camera_status}`, titleCase(detail.data.camera_status))}</span>} />
                       </>
                     ) : <LoadingState rows={2} />}
                   </CardContent>

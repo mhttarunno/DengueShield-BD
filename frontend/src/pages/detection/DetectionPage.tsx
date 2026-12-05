@@ -12,52 +12,53 @@ import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle } from
 import { useDetections, useLocations, useSpecies } from "@/hooks/queries";
 import { formatDateTime } from "@/lib/format";
 import { CHART } from "@/lib/status";
+import { useTranslation } from "@/lib/i18n";
 import { titleCase } from "@/lib/utils";
 import type { DetectionRecord } from "@/types";
 
-const CONTAINER_INFO: Record<string, string> = {
-  "Flower Pot": "Empty saucers weekly or fill them with sand.", Bucket: "Empty, scrub and store upside down.",
-  Tire: "Remove, drill drainage holes, or store under cover.", Drain: "Clear blockages so water keeps flowing.",
-  "Water Tank": "Fit a tight lid or mesh cover; clean monthly.", "Plastic Container": "Discard or recycle; never leave uncovered outdoors.",
-  "Coconut Shell": "Split, bury or dispose of in a covered bin.", Bottle: "Cap, crush or discard in a covered bin.",
-  Puddle: "Fill with soil or improve drainage.", "Open Water Storage": "Cover tightly and scrub the walls weekly.",
-  "Construction Site": "Drain curing tanks and pits; cover materials.", Other: "Empty or cover any object that holds water.",
-};
 const CATEGORY_KEY: Record<string, string> = {
   "Flower Pot": "flower_pot", Bucket: "bucket", Tire: "tire", Drain: "drain", "Water Tank": "water_tank", "Plastic Container": "plastic_container",
   "Coconut Shell": "coconut_shell", Bottle: "bottle", Puddle: "puddle", "Open Water Storage": "open_water_storage", "Construction Site": "construction_site", Other: "other",
 };
 
+/** Container label from the API ("Flower Pot") → category key → localised name. */
+function useContainerName() {
+  const { tx } = useTranslation();
+  return (label: string | null | undefined) => (label ? tx(`categories.${CATEGORY_KEY[label] ?? "other"}`, label) : "—");
+}
+
 function DetectionDialog({ record, onClose }: { record: DetectionRecord | null; onClose: () => void }) {
+  const { t, tx, locale } = useTranslation();
+  const containerName = useContainerName();
   return (
     <Dialog open={!!record} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-2xl">
         {record && (
           <>
             <DialogHeader>
-              <DialogTitle>Detection {record.id}</DialogTitle>
-              <DialogDescription>{formatDateTime(record.timestamp)} · {record.location_name}, {record.area}</DialogDescription>
+              <DialogTitle>{t("detect.dialogTitle", { id: record.id })}</DialogTitle>
+              <DialogDescription>{formatDateTime(record.timestamp, locale)} · {record.location_name}, {record.area}</DialogDescription>
             </DialogHeader>
             <div className="grid grid-cols-1 gap-5 overflow-y-auto p-5 sm:grid-cols-2">
               <div>
                 <div className="relative">
-                  <SiteImage category={CATEGORY_KEY[record.container ?? "Other"] ?? "other"} className="aspect-[4/3]" label="Image placeholder" />
+                  <SiteImage category={CATEGORY_KEY[record.container ?? "Other"] ?? "other"} className="aspect-[4/3]" label={t("detect.imagePlaceholder")} />
                   {record.larvae_detected && Array.from({ length: Math.min(5, record.larva_count) }).map((_, i) => (
                     <span key={i} className="absolute rounded-sm border-2 border-amber-400" style={{ left: `${15 + ((i * 17) % 60)}%`, top: `${20 + ((i * 23) % 50)}%`, width: "10%", height: "8%" }} />
                   ))}
                 </div>
-                <p className="mt-2 text-xs text-muted-foreground">Annotated image placeholder. Real camera frames and model bounding boxes will appear here after ESP32-CAM and model integration.</p>
+                <p className="mt-2 text-xs text-muted-foreground">{t("detect.imageNote")}</p>
               </div>
               <div className="divide-y">
-                <KeyValue label="Source" value={titleCase(record.source)} />
-                <KeyValue label="Detection type" value={titleCase(record.detection_type)} />
-                <KeyValue label="Larvae" value={record.larvae_detected ? <Badge variant="danger">Detected · {record.larva_count}</Badge> : <Badge variant="success">Not detected</Badge>} />
-                <KeyValue label="Species" value={record.species_name ? <i>{record.species_name}</i> : "—"} />
-                <KeyValue label="Container" value={record.container ?? "—"} />
-                <KeyValue label="Confidence" value={`${Math.round(record.confidence * 100)}% (simulated)`} />
-                <KeyValue label="Risk" value={<RiskBadge level={record.risk_level} />} />
-                <KeyValue label="Device" value={record.device_id ? <Link className="text-primary hover:underline" to={`/devices/${record.device_id}`}>{record.device_id}</Link> : "—"} />
-                <KeyValue label="Breeding site" value={record.site_id ? <Link className="text-primary hover:underline" to={`/breeding-sites?site=${record.site_id}`}>{record.site_id}</Link> : "—"} />
+                <KeyValue label={t("ui.source")} value={tx(`detSource.${record.source}`, titleCase(record.source))} />
+                <KeyValue label={t("detect.detectionType")} value={titleCase(record.detection_type)} />
+                <KeyValue label={t("ui.larvae")} value={record.larvae_detected ? <Badge variant="danger">{t("detect.detectedN", { n: record.larva_count })}</Badge> : <Badge variant="success">{t("ui.notDetected")}</Badge>} />
+                <KeyValue label={t("ui.species")} value={record.species_name ? <i>{record.species_name}</i> : "—"} />
+                <KeyValue label={t("ui.container")} value={containerName(record.container)} />
+                <KeyValue label={t("ui.confidence")} value={t("detect.confidenceSim", { pct: Math.round(record.confidence * 100) })} />
+                <KeyValue label={t("ui.risk")} value={<RiskBadge level={record.risk_level} />} />
+                <KeyValue label={t("ui.device")} value={record.device_id ? <Link className="text-primary hover:underline" to={`/devices/${record.device_id}`}>{record.device_id}</Link> : "—"} />
+                <KeyValue label={t("ui.breedingSite")} value={record.site_id ? <Link className="text-primary hover:underline" to={`/breeding-sites?site=${record.site_id}`}>{record.site_id}</Link> : "—"} />
               </div>
             </div>
           </>
@@ -68,6 +69,8 @@ function DetectionDialog({ record, onClose }: { record: DetectionRecord | null; 
 }
 
 export default function DetectionPage() {
+  const { t, tx, locale, num } = useTranslation();
+  const containerName = useContainerName();
   const [area, setArea] = useState("all");
   const [larvae, setLarvae] = useState("all");
   const [source, setSource] = useState("all");
@@ -101,53 +104,53 @@ export default function DetectionPage() {
   return (
     <>
       <PageHeader
-        title="AI Mosquito & Larvae Detection"
-        description="Detection results from device cameras, field inspections and user uploads over the last 30 days. Computer-vision outputs are simulated placeholders."
-        actions={<Button asChild><Link to="/analyzer"><ImageUp /> Analyze new image</Link></Button>}
+        title={t("detect.title")}
+        description={t("detect.desc")}
+        actions={<Button asChild><Link to="/analyzer"><ImageUp /> {t("detect.analyzeNew")}</Link></Button>}
       />
       {error ? <ErrorState error={error} onRetry={refetch} /> : isLoading ? <GridSkeleton count={4} /> : (
         <div className="space-y-6">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <StatCard label="Detection records" value={items.length} icon={<ScanSearch />} explanation="Matching the current filters (30 days)." />
-            <StatCard label="Larvae-positive" value={positives.length} icon={<Bug />} tone="amber" explanation={`${positives.reduce((a, d) => a + d.larva_count, 0)} larvae counted in total.`} />
-            <StatCard label="Aedes identifications" value={aedes.length} icon={<ShieldAlert />} tone="red" explanation="Aedes aegypti and Aedes albopictus — the dengue vectors." />
-            <StatCard label="Container types" value={containerCounts.length} icon={<Container />} tone="blue" explanation="Distinct breeding-source categories seen." />
+            <StatCard label={t("detect.records")} value={items.length} icon={<ScanSearch />} explanation={t("detect.recordsExp")} />
+            <StatCard label={t("detect.positive")} value={positives.length} icon={<Bug />} tone="amber" explanation={t("detect.positiveExp", { n: positives.reduce((a, d) => a + d.larva_count, 0) })} />
+            <StatCard label={t("detect.aedes")} value={aedes.length} icon={<ShieldAlert />} tone="red" explanation={t("detect.aedesExp")} />
+            <StatCard label={t("detect.containers")} value={containerCounts.length} icon={<Container />} tone="blue" explanation={t("detect.containersExp")} />
           </div>
 
           <Card className="p-4">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <Select ariaLabel="Area" value={area} onValueChange={setArea} options={[{ value: "all", label: "All areas" }, ...(meta?.areas ?? []).map((a) => ({ value: a, label: a }))]} />
-              <Select ariaLabel="Larvae" value={larvae} onValueChange={setLarvae} options={[{ value: "all", label: "Larvae: any" }, { value: "yes", label: "Larvae detected" }, { value: "no", label: "No larvae" }]} />
-              <Select ariaLabel="Source" value={source} onValueChange={setSource} options={[{ value: "all", label: "All sources" }, { value: "device_camera", label: "Device camera" }, { value: "field_inspection", label: "Field inspection" }, { value: "user_upload", label: "User upload" }, { value: "citizen_report", label: "Citizen report" }]} />
+              <Select ariaLabel={t("ui.area")} value={area} onValueChange={setArea} options={[{ value: "all", label: t("ui.allAreas") }, ...(meta?.areas ?? []).map((a) => ({ value: a, label: a }))]} />
+              <Select ariaLabel={t("ui.larvae")} value={larvae} onValueChange={setLarvae} options={[{ value: "all", label: t("detect.larvaeAny") }, { value: "yes", label: t("detect.larvaeYes") }, { value: "no", label: t("detect.larvaeNo") }]} />
+              <Select ariaLabel={t("ui.source")} value={source} onValueChange={setSource} options={[{ value: "all", label: t("ui.allSources") }, ...(["device_camera", "field_inspection", "user_upload", "citizen_report"] as const).map((v) => ({ value: v, label: t(`detSource.${v}`) }))]} />
             </div>
           </Card>
 
           <Tabs defaultValue="larvae">
             <TabsList>
-              <TabsTrigger value="larvae"><Bug /> Larvae Detection</TabsTrigger>
-              <TabsTrigger value="species"><Microscope /> Species Identification</TabsTrigger>
-              <TabsTrigger value="containers"><Container /> Breeding Containers</TabsTrigger>
+              <TabsTrigger value="larvae"><Bug /> {t("detect.tabLarvae")}</TabsTrigger>
+              <TabsTrigger value="species"><Microscope /> {t("detect.tabSpecies")}</TabsTrigger>
+              <TabsTrigger value="containers"><Container /> {t("detect.tabContainers")}</TabsTrigger>
             </TabsList>
 
             <TabsContent value="larvae">
               <Card>
-                <CardHeader><CardTitle>Detection results</CardTitle><CardDescription>Click a row to view the detection details and annotated-image placeholder.</CardDescription></CardHeader>
+                <CardHeader><CardTitle>{t("detect.results")}</CardTitle><CardDescription>{t("detect.resultsDesc")}</CardDescription></CardHeader>
                 <CardContent className="overflow-x-auto">
-                  {items.length === 0 ? <EmptyState title="No detections match" /> : (
+                  {items.length === 0 ? <EmptyState title={t("detect.noMatch")} /> : (
                     <table className="w-full min-w-[820px] text-sm">
                       <thead className="text-left text-xs text-muted-foreground">
-                        <tr className="border-b"><th className="py-2">Time</th><th>Location</th><th>Source</th><th>Container</th><th>Larvae</th><th>Species</th><th>Confidence</th><th>Risk</th><th /></tr>
+                        <tr className="border-b"><th className="py-2">{t("ui.time")}</th><th>{t("ui.location")}</th><th>{t("ui.source")}</th><th>{t("ui.container")}</th><th>{t("ui.larvae")}</th><th>{t("ui.species")}</th><th>{t("ui.confidence")}</th><th>{t("ui.risk")}</th><th className="relative"><span className="sr-only">{t("devices.view")}</span></th></tr>
                       </thead>
                       <tbody>
                         {items.slice(0, 60).map((d) => (
-                          <tr key={d.id} onClick={() => setOpen(d)} className="cursor-pointer border-b last:border-0 hover:bg-muted/50">
-                            <td className="py-2.5 whitespace-nowrap">{formatDateTime(d.timestamp)}</td>
+                          <tr key={d.id} onClick={() => setOpen(d)} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), setOpen(d))} tabIndex={0} className="cursor-pointer border-b last:border-0 hover:bg-muted/50 focus-visible:bg-muted/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary">
+                            <td className="py-2.5 whitespace-nowrap">{formatDateTime(d.timestamp, locale)}</td>
                             <td><p className="font-medium">{d.location_name}</p><p className="text-xs text-muted-foreground">{d.area}</p></td>
-                            <td><span className="inline-flex items-center gap-1 text-xs">{d.source === "device_camera" && <Camera className="size-3.5" />}{titleCase(d.source)}</span></td>
-                            <td>{d.container}</td>
-                            <td>{d.larvae_detected ? <Badge variant="danger">{d.larva_count}</Badge> : <Badge variant="muted">None</Badge>}</td>
+                            <td><span className="inline-flex items-center gap-1 text-xs">{d.source === "device_camera" && <Camera className="size-3.5" />}{tx(`detSource.${d.source}`, titleCase(d.source))}</span></td>
+                            <td>{containerName(d.container)}</td>
+                            <td>{d.larvae_detected ? <Badge variant="danger">{num(d.larva_count)}</Badge> : <Badge variant="muted">{t("ui.none")}</Badge>}</td>
                             <td className="italic">{d.species_name ?? "—"}</td>
-                            <td className="tabular-nums">{Math.round(d.confidence * 100)}%</td>
+                            <td className="tabular-nums">{num(Math.round(d.confidence * 100))}%</td>
                             <td><RiskBadge level={d.risk_level} /></td>
                             <td><Eye className="size-4 text-muted-foreground" /></td>
                           </tr>
@@ -155,20 +158,20 @@ export default function DetectionPage() {
                       </tbody>
                     </table>
                   )}
-                  {items.length > 60 && <p className="mt-3 text-xs text-muted-foreground">Showing 60 of {items.length}. See Reports & History for the full export.</p>}
+                  {items.length > 60 && <p className="mt-3 text-xs text-muted-foreground">{t("detect.showing", { shown: 60, total: items.length })}</p>}
                 </CardContent>
               </Card>
             </TabsContent>
 
             <TabsContent value="species" className="space-y-6">
               <Notice tone="blue">
-                <b>Not every mosquito spreads dengue.</b> <i>Aedes aegypti</i> (primary) and <i>Aedes albopictus</i> (secondary) are the principal dengue vectors.
-                <i> Culex</i> and <i>Anopheles</i> mosquitoes transmit other diseases but not dengue.
+                <b>{t("detect.vectorNote")}</b> <i>Aedes aegypti</i> {t("detect.primary")} <i>Aedes albopictus</i> {t("detect.secondary")} {t("detect.vectorBody")}{" "}
+                <i>Culex</i> {t("detect.and")} <i>Anopheles</i> {t("detect.otherDiseases")}
               </Notice>
               <Card>
-                <CardHeader><CardTitle>Identified species (30 days)</CardTitle></CardHeader>
+                <CardHeader><CardTitle>{t("detect.identified")}</CardTitle></CardHeader>
                 <CardContent className="h-64">
-                  {speciesCounts.length === 0 ? <EmptyState title="No species identified for these filters" /> : (
+                  {speciesCounts.length === 0 ? <EmptyState title={t("detect.noSpecies")} /> : (
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={speciesCounts} layout="vertical" margin={{ left: 40 }}>
                         <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" horizontal={false} />
@@ -192,16 +195,16 @@ export default function DetectionPage() {
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
                 {containerCounts.map((c) => (
                   <Card key={c.name} className="overflow-hidden">
-                    <SiteImage category={CATEGORY_KEY[c.name] ?? "other"} className="aspect-[16/9] rounded-none" label={c.name} />
+                    <SiteImage category={CATEGORY_KEY[c.name] ?? "other"} className="aspect-[16/9] rounded-none" label={containerName(c.name)} />
                     <div className="space-y-2 p-4">
                       <div className="flex items-center justify-between">
-                        <p className="font-medium">{c.name}</p>
+                        <p className="font-medium">{containerName(c.name)}</p>
                         <Badge variant={c.positive / c.total > 0.5 ? "danger" : c.positive > 0 ? "warning" : "success"}>
-                          {c.total ? Math.round((c.positive / c.total) * 100) : 0}% positive
+                          {t("detect.pctPositive", { pct: c.total ? Math.round((c.positive / c.total) * 100) : 0 })}
                         </Badge>
                       </div>
-                      <p className="text-xs text-muted-foreground">{c.total} checks · {c.positive} with larvae · standing water typically present</p>
-                      <p className="text-xs"><b>Action:</b> <span className="text-muted-foreground">{CONTAINER_INFO[c.name] ?? CONTAINER_INFO.Other}</span></p>
+                      <p className="text-xs text-muted-foreground">{t("detect.checks", { total: c.total, positive: c.positive })}</p>
+                      <p className="text-xs"><b>{t("ui.action")}</b> <span className="text-muted-foreground">{tx(`detect.containerTips.${CATEGORY_KEY[c.name] ?? "other"}`, t("detect.containerTips.other"))}</span></p>
                     </div>
                   </Card>
                 ))}

@@ -5,6 +5,7 @@ import { useCallback, useMemo } from "react";
 import { useSettings } from "@/context/settings";
 
 import type { Language } from "@/context/settings";
+import { pagesBn, pagesEn } from "./i18n-pages";
 
 export type { Language };
 export const LANGUAGES: { value: Language; label: string; short: string }[] = [
@@ -125,6 +126,7 @@ const en = {
     ph: "Water pH", water_temp: "Water Temperature", air_temp: "Air Temperature", humidity: "Humidity", turbidity: "Water Turbidity",
     water_depth: "Water Depth", light: "Light Intensity", sunlight_hours: "Sunlight Hours", rainfall: "Rainfall", soil_moisture: "Soil Moisture",
     stagnation: "Water Stagnation", uv_index: "UV Index", dissolved_oxygen: "Dissolved Oxygen", conductivity: "Conductivity",
+    clarity: "Water Clarity", organic: "Organic Contamination",
   },
   emergency: {
     title: "Emergency warning signs",
@@ -600,6 +602,7 @@ const en = {
       status: "Site status",
     },
   },
+  ...pagesEn,
 };
 
 type Widen<T> = { [K in keyof T]: T[K] extends string ? string : Widen<T[K]> };
@@ -719,6 +722,7 @@ const bn: DeepPartial<Dictionary> = {
     ph: "পানির pH", water_temp: "পানির তাপমাত্রা", air_temp: "বাতাসের তাপমাত্রা", humidity: "আর্দ্রতা", turbidity: "পানির ঘোলাটে ভাব",
     water_depth: "পানির গভীরতা", light: "আলোর তীব্রতা", sunlight_hours: "সূর্যালোকের সময়", rainfall: "বৃষ্টিপাত", soil_moisture: "মাটির আর্দ্রতা",
     stagnation: "পানি জমে থাকা", uv_index: "ইউভি সূচক", dissolved_oxygen: "দ্রবীভূত অক্সিজেন", conductivity: "পরিবাহিতা",
+    clarity: "পানির স্বচ্ছতা", organic: "জৈব দূষণ",
   },
   emergency: {
     title: "জরুরি বিপদচিহ্ন",
@@ -1192,6 +1196,7 @@ const bn: DeepPartial<Dictionary> = {
       status: "স্থানের অবস্থা",
     },
   },
+  ...pagesBn,
 };
 
 const DICTS: Record<Language, DeepPartial<Dictionary>> = { en, bn };
@@ -1228,6 +1233,12 @@ export function translate(lang: Language, key: TKey, vars?: TVars): string {
     if (v === undefined) return m;
     return typeof v === "number" ? formatNumber(lang, v) : v;
   });
+}
+
+/** Translate outside React (API helpers, mutation toasts). The settings provider keeps <html lang> in step with the chosen language. */
+export function translateNow(key: TKey, vars?: TVars): string {
+  const lang: Language = typeof document !== "undefined" && document.documentElement.lang === "bn" ? "bn" : "en";
+  return translate(lang, key, vars);
 }
 
 /** Look up a dynamic sub-key (e.g. a status coming from the API) with a fallback when it is unknown. */
