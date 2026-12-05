@@ -39,7 +39,7 @@ export default function CitizenReportPage() {
           <TabsTrigger value="report" className="flex-1 sm:flex-none"><Megaphone className="size-4" /> {t("citizen.tabReport")}</TabsTrigger>
           <TabsTrigger value="track" className="flex-1 sm:flex-none"><Search className="size-4" /> {t("citizen.tabTrack")}</TabsTrigger>
         </TabsList>
-        <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+        <div className="mt-4 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
           <div className="min-w-0">
             <TabsContent value="report" className="mt-0">
               {result ? <ReportResult result={result} onAnother={another} /> : <ReportForm key={formKey} onSubmitted={onSubmitted} />}

@@ -43,9 +43,9 @@ export function SearchDialog({ open, onOpenChange }: { open: boolean; onOpenChan
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="top-[15%] max-w-xl translate-y-0 p-0" aria-describedby={undefined}>
+      <DialogContent className="top-3 max-w-xl translate-y-0 overflow-hidden p-0 sm:top-[15%]" aria-describedby={undefined}>
         <DialogTitle className="sr-only">{t("topbar.searchAria")}</DialogTitle>
-        <div className="flex items-center gap-2 border-b px-4">
+        <div className="flex items-center gap-2 border-b pl-4 pr-12">
           <Search className="size-4 text-muted-foreground" />
           <input
             autoFocus
@@ -53,10 +53,10 @@ export function SearchDialog({ open, onOpenChange }: { open: boolean; onOpenChan
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && results[0] && go(results[0].to)}
             placeholder={t("topbar.searchPlaceholder")}
-            className="h-12 flex-1 bg-transparent text-sm outline-none"
+            className="h-12 min-w-0 flex-1 bg-transparent text-sm outline-none pointer-coarse:text-base"
           />
         </div>
-        <div className="max-h-96 overflow-y-auto p-2 scroll-thin">
+        <div className="max-h-[min(24rem,60dvh)] overflow-y-auto overscroll-contain p-2 scroll-thin">
           {results.length === 0 && <p className="p-6 text-center text-sm text-muted-foreground">{t("topbar.searchEmpty")} · “{q}”</p>}
           {groups.map((g) => (
             <div key={g} className="mb-2">

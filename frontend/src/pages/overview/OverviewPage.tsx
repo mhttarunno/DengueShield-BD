@@ -236,7 +236,7 @@ export default function OverviewPage() {
             </div>
           </div>
 
-          <div className="grid gap-5 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
             <ChartCard className="lg:col-span-2" title={t("dash.trendTitle")}
               description={t("dash.trendDesc", { granularity: days < 90 ? t("charts.daily") : t("charts.weekly") })}
               actions={an && <Legend items={[{ label: t("dash.inspections"), color: SERIES.primary }, { label: t("dash.larvaePositive"), color: SERIES.amber }]} />}>
@@ -274,7 +274,7 @@ export default function OverviewPage() {
                 {kpiLoading ? <Skeleton className="h-40" /> : insights.length === 0 ? (
                   <p className="flex items-center gap-2 text-sm text-muted-foreground"><CheckCircle2 className="size-4 text-emerald-600" />{t("dash.allClear")}</p>
                 ) : insights.map((i) => (
-                  <Link key={i.key} to={i.to} className="group flex items-start gap-2.5 rounded-lg border px-3 py-2 text-sm transition-colors hover:border-primary/40 hover:bg-muted/40">
+                  <Link key={i.key} to={i.to} className="group flex items-start gap-2.5 rounded-lg border px-3 py-2 text-sm pointer-coarse:py-3 transition-colors hover:border-primary/40 hover:bg-muted/40">
                     <span className={cn("mt-1 size-2 shrink-0 rounded-full", i.tone === "red" ? "bg-red-500" : i.tone === "amber" ? "bg-amber-500" : "bg-blue-500")} />
                     <span className="min-w-0 flex-1">{i.text}</span>
                     <ArrowRight className="mt-0.5 size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
@@ -286,7 +286,7 @@ export default function OverviewPage() {
 
           <RangeFilter className="md:hidden" label={t("dash.show")} value={distTab} onChange={setDistTab}
             options={[{ value: "risk", label: t("dash.tabRisk") }, { value: "hotspots", label: t("dash.tabHotspots") }, { value: "species", label: t("dash.tabSpecies") }]} />
-          <div className="!mt-3 grid gap-5 md:!mt-5 md:grid-cols-2 xl:grid-cols-3">
+          <div className="!mt-3 grid grid-cols-1 gap-5 md:!mt-5 md:grid-cols-2 xl:grid-cols-3">
             <ChartCard className={cn(distTab !== "risk" && "max-md:hidden")} title={t("overview.riskTitle")} description={t("overview.riskDesc")} info={t("overview.riskInfo")}>
               {!data ? <Skeleton className="h-64" /> : (
                 <>
@@ -301,13 +301,13 @@ export default function OverviewPage() {
                       </PieChart>
                     </ResponsiveContainer>
                     <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                      <p className="text-2xl font-semibold">{num(Object.values(data.risk_distribution).reduce((a, b) => a + b, 0))}</p>
+                      <p className="text-fluid-stat font-semibold tabular-nums">{num(Object.values(data.risk_distribution).reduce((a, b) => a + b, 0))}</p>
                       <p className="text-xs text-muted-foreground">{t("common.sites")}</p>
                     </div>
                   </div>
                   <div className="mt-2 grid grid-cols-2 gap-2">
                     {RISK_ORDER.map((r) => (
-                      <Link key={r} to={`/breeding-sites?risk=${r}`} className="flex items-center justify-between rounded-md border px-2.5 py-1.5 text-sm transition-colors hover:bg-muted">
+                      <Link key={r} to={`/breeding-sites?risk=${r}`} className="flex items-center justify-between rounded-md border px-2.5 py-1.5 text-sm transition-colors hover:bg-muted pointer-coarse:min-h-11">
                         <span className="flex items-center gap-2"><span className="size-2.5 rounded-full" style={{ background: RISK_COLORS[r] }} />{t(`risk.${r}`)}</span>
                         <span className="font-semibold tabular-nums">{num(data.risk_distribution[r] ?? 0)}</span>
                       </Link>
@@ -368,7 +368,7 @@ export default function OverviewPage() {
             </ChartCard>
           </div>
 
-          <div className="grid gap-5 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
             <ChartCard className="xl:col-span-2" title={t("dash.envTitle")} description={t("dash.envDesc")}
               actions={
                 <div className="-mx-1 w-[calc(100%+0.5rem)] overflow-x-auto px-1 scroll-thin sm:mx-0 sm:w-auto sm:max-w-full sm:px-0">
@@ -412,7 +412,7 @@ export default function OverviewPage() {
               )}
             </ChartCard>
 
-            <div className="grid gap-3 md:grid-cols-2 md:gap-5 xl:grid-cols-1">
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-5 xl:grid-cols-1">
               <RangeFilter className="md:hidden" label={t("dash.show")} value={opsTab} onChange={setOpsTab}
                 options={[{ value: "intervention", label: t("dash.tabIntervention") }, { value: "devices", label: t("dash.tabDevices") }]} />
               <Card className={cn(opsTab !== "intervention" && "max-md:hidden")}>
@@ -502,7 +502,7 @@ export default function OverviewPage() {
             )}
           </Card>
 
-          <div className="grid gap-5 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
             <Card className="lg:col-span-2">
               <CardHeader className="flex-row items-center justify-between">
                 <CardTitle>{t("overview.recent")}</CardTitle>

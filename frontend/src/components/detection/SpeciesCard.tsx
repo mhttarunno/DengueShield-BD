@@ -7,7 +7,7 @@ import type { SpeciesInfo } from "@/types";
 export function SpeciesCard({ species, confidence, className }: { species: SpeciesInfo; confidence?: number; className?: string }) {
   return (
     <Card className={cn("overflow-hidden", className)}>
-      <div className="grid gap-0 sm:grid-cols-[140px_1fr]">
+      <div className="grid grid-cols-1 gap-0 sm:grid-cols-[140px_1fr]">
         <div className="aspect-square bg-muted sm:aspect-auto">
           <MosquitoIllustration species={species.key} color={species.color} />
         </div>

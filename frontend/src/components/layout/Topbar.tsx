@@ -1,4 +1,4 @@
-import { Bell, Cpu, LogOut, Menu, Moon, Search, Settings, Sun, User } from "lucide-react";
+import { Bell, Cpu, LogIn, LogOut, Menu, Moon, Search, Settings, Sun, User } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -16,7 +16,7 @@ import { ConnectionStatus, Logo, SidebarNav } from "./Sidebar";
 import { SearchDialog } from "./SearchDialog";
 
 /** Compact EN | বাংলা switch; the whole interface updates instantly. */
-function LanguageToggle() {
+export function LanguageToggle() {
   const { lang, setLanguage, t } = useTranslation();
   return (
     <div role="radiogroup" aria-label={t("language.toggleAria")} className="flex shrink-0 items-center rounded-lg border bg-background p-0.5 text-xs font-semibold">
@@ -29,7 +29,7 @@ function LanguageToggle() {
           lang={l.value}
           onClick={() => setLanguage(l.value)}
           className={cn(
-            "cursor-pointer rounded-md px-2 py-1 leading-none transition-colors",
+            "touch-hit cursor-pointer rounded-md px-2 py-1 leading-none transition-colors pointer-coarse:px-2.5 pointer-coarse:py-2",
             lang === l.value ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
           )}
         >
@@ -75,11 +75,11 @@ function NotificationsMenu() {
           )}
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-[22rem] p-0">
+      <DropdownMenuContent className="w-[min(22rem,calc(100vw-1.5rem))] p-0">
         <div className="flex items-center justify-between border-b px-3 py-2.5">
           <p className="text-sm font-semibold">{t("topbar.notifications")}</p>
           {unread > 0 && (
-            <button className="cursor-pointer text-xs text-primary hover:underline" onClick={() => markAll.mutate()}>{t("topbar.markAllRead")}</button>
+            <button className="touch-hit cursor-pointer text-xs text-primary hover:underline" onClick={() => markAll.mutate()}>{t("topbar.markAllRead")}</button>
           )}
         </div>
         <div className="max-h-80 overflow-y-auto scroll-thin">
@@ -112,7 +112,7 @@ function DeviceIndicator() {
   const total = data.online + data.offline + data.maintenance;
   return (
     <Tooltip content={t("topbar.deviceTooltip", { online: data.online, offline: data.offline, maintenance: data.maintenance })}>
-      <Link to="/devices" className="hidden items-center gap-2 rounded-lg border bg-card px-2.5 py-1.5 text-xs font-medium hover:bg-muted md:flex">
+      <Link to="/devices" className="hidden items-center gap-2 rounded-lg border bg-card px-2.5 py-1.5 text-xs font-medium hover:bg-muted pointer-coarse:py-3 md:flex">
         <Cpu className="size-4 text-primary" />
         <span className="tabular-nums">{num(data.online)}/{num(total)}</span>
         <span className="text-muted-foreground">{t("topbar.devices")}</span>
@@ -141,7 +141,7 @@ export function Topbar() {
   }, []);
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 border-b bg-card/85 px-4 backdrop-blur-md md:px-6">
+    <header className="glass relative z-30 flex h-16 shrink-0 items-center gap-2 border-b px-3 sm:gap-3 sm:px-4 md:px-6">
       <Dialog open={mobileOpen} onOpenChange={setMobileOpen}>
         <Button variant="ghost" size="icon" className="lg:hidden" aria-label={t("topbar.openNav")} onClick={() => setMobileOpen(true)}>
           <Menu className="size-5" />
@@ -156,7 +156,7 @@ export function Topbar() {
 
       <button
         onClick={() => setSearchOpen(true)}
-        className="flex h-9 cursor-pointer items-center gap-2 rounded-lg border bg-background px-3 text-sm text-muted-foreground hover:bg-muted md:w-56"
+        className="flex h-9 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg border bg-background/70 px-3 text-sm text-muted-foreground shadow-xs transition-colors hover:border-foreground/20 hover:bg-card pointer-coarse:h-11 pointer-coarse:min-w-11 md:w-64 md:justify-start"
         aria-label={t("topbar.searchAria")}
       >
         <Search className="size-4" />
@@ -164,22 +164,23 @@ export function Topbar() {
       </button>
       <SearchDialog open={searchOpen} onOpenChange={setSearchOpen} />
 
-      <div className="ml-auto flex items-center gap-1 md:gap-2">
+      <div className="ml-auto flex min-w-0 items-center gap-1 md:gap-2">
         <div className="flex items-center gap-3 md:mr-2 md:gap-5">
           <DeviceIndicator />
           <Clock />
           <LanguageToggle />
         </div>
+        {/* on phones the theme switch lives in the profile menu, so the bar never crowds */}
         <Tooltip content={isDark ? t("topbar.toLight") : t("topbar.toDark")}>
-          <Button variant="ghost" size="icon" aria-label={t("topbar.toggleTheme")} onClick={() => update({ theme: isDark ? "light" : "dark" })}>
+          <Button variant="ghost" size="icon" className="hidden sm:inline-flex" aria-label={t("topbar.toggleTheme")} onClick={() => update({ theme: isDark ? "light" : "dark" })}>
             {isDark ? <Sun className="size-5" /> : <Moon className="size-5" />}
           </Button>
         </Tooltip>
         <NotificationsMenu />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button className="flex cursor-pointer items-center gap-2 rounded-full p-0.5 hover:bg-muted" aria-label={t("topbar.userMenu")}>
-              <span className="flex size-8 items-center justify-center rounded-full bg-gradient-to-br from-[#146C43] to-[#10B981] text-xs font-bold text-white">
+            <button className="touch-hit flex shrink-0 cursor-pointer items-center gap-2 rounded-full p-0.5 hover:bg-muted" aria-label={t("topbar.userMenu")}>
+              <span className="flex size-8 items-center justify-center rounded-full bg-brand text-xs font-bold text-white">
                 {settings.displayName.split(" ").map((w) => w[0]).slice(0, 2).join("")}
               </span>
             </button>
@@ -192,7 +193,11 @@ export function Topbar() {
             <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={() => navigate("/settings")}><User /> {t("topbar.profile")}</DropdownMenuItem>
             <DropdownMenuItem onSelect={() => navigate("/settings")}><Settings /> {t("topbar.settings")}</DropdownMenuItem>
+            <DropdownMenuItem className="sm:hidden" onSelect={() => update({ theme: isDark ? "light" : "dark" })}>
+              {isDark ? <Sun /> : <Moon />} {isDark ? t("topbar.toLight") : t("topbar.toDark")}
+            </DropdownMenuItem>
             <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => navigate("/login")}><LogIn /> {t("topbar.signIn")}</DropdownMenuItem>
             <DropdownMenuItem disabled className="opacity-50"><LogOut /> {t("topbar.signOut")}</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

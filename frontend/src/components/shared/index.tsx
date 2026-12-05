@@ -25,7 +25,7 @@ function Breadcrumb() {
     <nav aria-label="Breadcrumb" className="mb-1.5 flex items-center gap-1 text-xs text-muted-foreground">
       <span>{t(groupLabel(group))}</span>
       <ChevronRight className="size-3" />
-      {nested ? <Link to={item.to} className="hover:text-foreground hover:underline">{t(navLabel(item))}</Link> : <span aria-current="page">{t(navLabel(item))}</span>}
+      {nested ? <Link to={item.to} className="touch-hit hover:text-foreground hover:underline">{t(navLabel(item))}</Link> : <span aria-current="page">{t(navLabel(item))}</span>}
       {nested && <><ChevronRight className="size-3" /><span aria-current="page">{t("nav.deviceDetails")}</span></>}
     </nav>
   );
@@ -37,10 +37,10 @@ export function PageHeader({ title, description, actions, demo = true, meta }: {
       <div className="min-w-0">
         <Breadcrumb />
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+          <h1 className="text-fluid-title font-semibold tracking-tight text-balance">{title}</h1>
           {demo && <DemoBadge />}
         </div>
-        {description && <p className="mt-1 max-w-3xl text-sm text-muted-foreground">{description}</p>}
+        {description && <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-muted-foreground">{description}</p>}
         {meta && <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">{meta}</div>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -62,8 +62,8 @@ export function DemoBadge({ label }: { label?: string }) {
 export function InfoTip({ text, className }: { text: ReactNode; className?: string }) {
   const { t } = useTranslation();
   return (
-    <Tooltip content={text}>
-      <button type="button" aria-label={t("common.moreInfo")} className={cn("inline-flex text-muted-foreground hover:text-foreground", className)}>
+    <Tooltip content={text} tapToOpen>
+      <button type="button" aria-label={t("common.moreInfo")} className={cn("touch-hit inline-flex cursor-pointer rounded-sm text-muted-foreground hover:text-foreground", className)}>
         <Info className="size-3.5" />
       </button>
     </Tooltip>
@@ -142,10 +142,10 @@ export function EmergencyCard({ compact = false, className }: { compact?: boolea
             </ul>
           </>
         )}
-        <div className="grid gap-1.5">
+        <div className="grid grid-cols-1 gap-1.5">
           {([["999", "emergency.n999"], ["16263", "emergency.n16263"]] as const).map(([n, label]) => (
             <a key={n} href={`tel:${n}`} aria-label={t("emergency.call", { number: n })}
-              className="flex items-center gap-2 rounded-lg bg-red-50 px-3 py-2 text-xs transition-colors hover:bg-red-100 dark:bg-red-950/50 dark:hover:bg-red-950">
+              className="flex items-center gap-2 rounded-lg bg-red-50 px-3 py-2 text-xs transition-colors pointer-coarse:min-h-11 hover:bg-red-100 dark:bg-red-950/50 dark:hover:bg-red-950">
               <Phone className="size-3.5 shrink-0 text-red-600 dark:text-red-300" />
               <b className="text-base tabular-nums text-red-700 dark:text-red-300">{n}</b>
               <span className="min-w-0 text-red-900 dark:text-red-200">{t(label)}</span>
@@ -226,12 +226,17 @@ export function AnimatedNumber({ value, decimals }: { value: number; decimals?: 
 }
 
 const STAT_TONES = {
-  green: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300",
-  amber: "bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300",
-  red: "bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300",
-  blue: "bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300",
-  violet: "bg-violet-50 text-violet-700 dark:bg-violet-950 dark:text-violet-300",
-  slate: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300",
+  green: "bg-gradient-to-br from-emerald-50 to-emerald-100 text-emerald-700 ring-emerald-600/10 dark:from-emerald-950 dark:to-emerald-900/60 dark:text-emerald-300 dark:ring-emerald-400/15",
+  amber: "bg-gradient-to-br from-amber-50 to-amber-100 text-amber-700 ring-amber-600/10 dark:from-amber-950 dark:to-amber-900/60 dark:text-amber-300 dark:ring-amber-400/15",
+  red: "bg-gradient-to-br from-red-50 to-red-100 text-red-700 ring-red-600/10 dark:from-red-950 dark:to-red-900/60 dark:text-red-300 dark:ring-red-400/15",
+  blue: "bg-gradient-to-br from-blue-50 to-blue-100 text-blue-700 ring-blue-600/10 dark:from-blue-950 dark:to-blue-900/60 dark:text-blue-300 dark:ring-blue-400/15",
+  violet: "bg-gradient-to-br from-violet-50 to-violet-100 text-violet-700 ring-violet-600/10 dark:from-violet-950 dark:to-violet-900/60 dark:text-violet-300 dark:ring-violet-400/15",
+  slate: "bg-gradient-to-br from-slate-50 to-slate-100 text-slate-700 ring-slate-600/10 dark:from-slate-900 dark:to-slate-800 dark:text-slate-300 dark:ring-slate-400/15",
+};
+/** A faint wash of the tone in the card's top-right corner, so a row of KPIs reads at a glance. */
+const STAT_WASH = {
+  green: "rgba(16,185,129,0.10)", amber: "rgba(245,158,11,0.11)", red: "rgba(239,68,68,0.09)",
+  blue: "rgba(59,130,246,0.10)", violet: "rgba(139,92,246,0.10)", slate: "rgba(100,116,139,0.08)",
 };
 
 /**
@@ -243,12 +248,13 @@ export function StatCard({ label, value, icon, explanation, tone = "green", prev
   previous?: number | null; invert?: boolean; unit?: string; index?: number; href?: string; footer?: ReactNode; compact?: boolean;
 }) {
   const body = (
-    <Card className={cn("h-full", compact ? "p-3.5" : "p-4", href && "ds-lift hover:border-primary/30")}>
+    <Card className={cn("relative h-full overflow-hidden", compact ? "p-3.5" : "p-4", href && "ds-lift hover:border-primary/30")}
+      style={{ backgroundImage: `radial-gradient(12rem 7rem at 100% 0%, ${STAT_WASH[tone]}, transparent 70%)` }}>
       <div className="flex items-start justify-between gap-2">
         <p className={cn("font-medium text-muted-foreground", compact ? "text-xs" : "text-sm")}>{label}</p>
-        <span className={cn("flex shrink-0 items-center justify-center rounded-lg", compact ? "size-7 [&_svg]:size-4" : "size-9 [&_svg]:size-[18px]", STAT_TONES[tone])}>{icon}</span>
+        <span className={cn("flex shrink-0 items-center justify-center rounded-lg ring-1 ring-inset", compact ? "size-7 [&_svg]:size-4" : "size-9 [&_svg]:size-[18px]", STAT_TONES[tone])}>{icon}</span>
       </div>
-      <p className={cn("mt-1 font-semibold tabular-nums tracking-tight", compact ? "text-xl" : "text-[1.75rem] leading-9")}>
+      <p className={cn("mt-1 font-semibold tabular-nums tracking-tight", compact ? "text-xl" : "text-fluid-stat")}>
         {typeof value === "number" ? <AnimatedNumber value={value} /> : value}
         {unit && <span className="ml-1 text-sm font-normal text-muted-foreground">{unit}</span>}
       </p>
@@ -278,7 +284,7 @@ export function LoadingState({ label, rows = 3 }: { label?: string; rows?: numbe
 
 export function GridSkeleton({ count = 8, className = "h-32" }: { count?: number; className?: string }) {
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {Array.from({ length: count }).map((_, i) => <Skeleton key={i} className={className} />)}
     </div>
   );
@@ -289,7 +295,7 @@ export function ErrorState({ error, onRetry, title }: { error: unknown; onRetry?
   return (
     <Card className="border-red-200 dark:border-red-900">
       <CardContent className="flex flex-col items-center gap-3 p-8 text-center">
-        <span className="flex size-12 items-center justify-center rounded-full bg-red-50 text-red-600 dark:bg-red-950"><AlertTriangle className="size-6" /></span>
+        <span className="flex size-14 items-center justify-center rounded-2xl bg-gradient-to-br from-red-50 to-red-100 text-red-600 ring-1 ring-inset ring-red-600/10 dark:from-red-950 dark:to-red-900/50 dark:text-red-300"><AlertTriangle className="size-6" /></span>
         <div>
           <p className="font-semibold">{title ?? t("common.errorTitle")}</p>
           <p className="mt-1 max-w-md text-sm text-muted-foreground">{errorMessage(error)}</p>
@@ -302,8 +308,8 @@ export function ErrorState({ error, onRetry, title }: { error: unknown; onRetry?
 
 export function EmptyState({ title, description, action, icon }: { title: string; description?: string; action?: ReactNode; icon?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed p-10 text-center">
-      <span className="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">{icon ?? <Inbox className="size-6" />}</span>
+    <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed bg-card/50 p-10 text-center">
+      <span className="bg-brand-soft flex size-14 items-center justify-center rounded-2xl text-primary ring-1 ring-inset ring-primary/10 dark:text-emerald-300">{icon ?? <Inbox className="size-6" />}</span>
       <p className="font-medium">{title}</p>
       {description && <p className="max-w-sm text-sm text-muted-foreground">{description}</p>}
       {action}

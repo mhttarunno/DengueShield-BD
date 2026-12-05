@@ -14,7 +14,7 @@ import type { CitizenReportResponse, TrackingStep } from "@/types";
 export function TrackingStepper({ steps }: { steps: TrackingStep[] }) {
   const { t, locale, num } = useTranslation();
   return (
-    <ol className="grid gap-3 sm:grid-cols-4 sm:gap-2" aria-label={t("citizen.result.progress")}>
+    <ol className="grid grid-cols-1 gap-3 sm:grid-cols-4 sm:gap-2" aria-label={t("citizen.result.progress")}>
       {steps.map((s, i) => (
         <li key={s.key} className="relative flex gap-3 sm:flex-col sm:items-center sm:text-center" aria-current={s.current ? "step" : undefined}>
           {i < steps.length - 1 && (
@@ -65,7 +65,7 @@ export function ReportResult({ result, onAnother }: { result: CitizenReportRespo
   return (
     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-4" data-testid="report-result">
       <Card className="overflow-hidden border-emerald-200 dark:border-emerald-900">
-        <div className="bg-gradient-to-br from-[#146C43] to-[#10B981] p-5 text-white sm:p-6">
+        <div className="bg-brand p-5 text-white sm:p-6">
           <div className="flex items-start gap-3">
             <CheckCircle2 className="size-8 shrink-0" />
             <div className="min-w-0">
@@ -110,7 +110,7 @@ export function ReportResult({ result, onAnother }: { result: CitizenReportRespo
           <p className="text-sm text-muted-foreground">{isBn ? ai.message_bn : ai.message}</p>
           {ai.status === "completed" && (
             <>
-              <div className="grid gap-2 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <div className={cn("rounded-lg border p-3", ai.larvae_detected ? "border-red-200 bg-red-50 dark:border-red-900 dark:bg-red-950/40" : "bg-muted/40")}>
                   <p className="text-xs text-muted-foreground">{t("citizen.result.larvae")}</p>
                   <p className="font-semibold">{ai.larvae_detected ? t("citizen.result.larvaeYes", { count: ai.larva_count ?? 0 }) : t("citizen.result.larvaeNo")}</p>
@@ -164,7 +164,7 @@ export function ReportResult({ result, onAnother }: { result: CitizenReportRespo
         </CardContent>
       </Card>
 
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <Button asChild className="h-11"><Link to={`/breeding-sites?site=${result.site_id}`}><Target /> {t("citizen.result.viewSite")}</Link></Button>
         <Button asChild variant="outline" className="h-11"><Link to={`/map?site=${result.site_id}`}><MapPinned /> {t("citizen.result.viewMap")}</Link></Button>
         <Button type="button" variant="outline" className="h-11" onClick={onAnother}><Plus /> {t("citizen.result.another")}</Button>

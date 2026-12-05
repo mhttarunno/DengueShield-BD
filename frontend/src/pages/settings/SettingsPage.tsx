@@ -61,7 +61,7 @@ export default function SettingsPage() {
   return (
     <>
       <PageHeader title={t("settings.title")} description={t("settings.description")} demo={false} />
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <Card>
           <CardHeader><CardTitle>{t("settings.appearance")}</CardTitle></CardHeader>
           <CardContent className="divide-y">
@@ -69,7 +69,7 @@ export default function SettingsPage() {
               <div role="radiogroup" aria-label={t("language.label")} className="flex gap-1 rounded-lg bg-muted p-1">
                 {LANGUAGES.map((l) => (
                   <button key={l.value} role="radio" aria-checked={lang === l.value} lang={l.value} onClick={() => setLanguage(l.value)}
-                    className={cn("flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-sm", lang === l.value ? "bg-card shadow-sm" : "text-muted-foreground")}>
+                    className={cn("flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-sm pointer-coarse:min-h-11", lang === l.value ? "bg-card shadow-sm" : "text-muted-foreground")}>
                     <Languages className="size-4" /> {l.label}
                   </button>
                 ))}
@@ -78,7 +78,7 @@ export default function SettingsPage() {
             <Row label={t("settings.theme")} description={t("settings.themeDesc")}>
               <div className="flex gap-1 rounded-lg bg-muted p-1">
                 {([["light", Sun], ["dark", Moon], ["system", Monitor]] as [Theme, typeof Sun][]).map(([th, Icon]) => (
-                  <button key={th} onClick={() => update({ theme: th })} className={cn("flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-sm", settings.theme === th ? "bg-card shadow-sm" : "text-muted-foreground")}>
+                  <button key={th} onClick={() => update({ theme: th })} className={cn("flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-sm pointer-coarse:min-h-11", settings.theme === th ? "bg-card shadow-sm" : "text-muted-foreground")}>
                     <Icon className="size-4" /> {t(`settings.themes.${th}`)}
                   </button>
                 ))}
@@ -100,7 +100,7 @@ export default function SettingsPage() {
               <Switch checked={settings.liveUpdates} onCheckedChange={(v) => update({ liveUpdates: v })} />
             </Row>
             <Row label={t("settings.interval")} description={t("settings.intervalDesc")}>
-              <Select className="w-40" ariaLabel={t("settings.interval")} value={String(settings.refreshSeconds)} onValueChange={(v) => update({ refreshSeconds: Number(v) })}
+              <Select className="w-36 sm:w-40" ariaLabel={t("settings.interval")} value={String(settings.refreshSeconds)} onValueChange={(v) => update({ refreshSeconds: Number(v) })}
                 options={[3, 5, 10, 30].map((n) => ({ value: String(n), label: t("settings.every", { s: n }) }))} />
             </Row>
             <Row label={t("settings.resetDemo")} description={t("settings.resetDemoDesc")}>
@@ -137,7 +137,7 @@ export default function SettingsPage() {
 
         <Card className="xl:col-span-2">
           <CardHeader><CardTitle className="flex items-center gap-2"><Database className="size-4" /> {t("settings.roadmap")}</CardTitle><CardDescription>{t("settings.roadmapDesc")}</CardDescription></CardHeader>
-          <CardContent className="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
+          <CardContent className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-5">
             {ROADMAP.map((r) => (
               <div key={r} className="rounded-lg border p-3">
                 <p className="flex items-center gap-1.5 text-sm font-medium"><Cpu className="size-3.5 text-primary" /> {t(`settings.rm.${r}.area` as TKey)}</p>

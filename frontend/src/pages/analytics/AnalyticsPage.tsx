@@ -28,22 +28,22 @@ export default function AnalyticsPage() {
         title="Environmental Analytics & Risk Assessment"
         description="Trends across detections, species, breeding sources and environmental conditions."
         actions={
-          <div className="flex gap-2">
-            <Select className="w-40" ariaLabel="Date range" value={days} onValueChange={setDays} options={RANGES} />
-            <Select className="w-40" ariaLabel="Area" value={area} onValueChange={setArea} options={[{ value: "all", label: "All areas" }, ...(meta?.areas ?? []).map((a) => ({ value: a, label: a }))]} />
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
+            <Select className="sm:w-40" ariaLabel="Date range" value={days} onValueChange={setDays} options={RANGES} />
+            <Select className="sm:w-40" ariaLabel="Area" value={area} onValueChange={setArea} options={[{ value: "all", label: "All areas" }, ...(meta?.areas ?? []).map((a) => ({ value: a, label: a }))]} />
           </div>
         }
       />
       {error ? <ErrorState error={error} onRetry={refetch} /> : isLoading || !data ? <GridSkeleton count={8} className="h-64" /> : (
         <div className={isFetching ? "space-y-6 opacity-70 transition-opacity" : "space-y-6 transition-opacity"}>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard label="Inspections / checks" value={data.totals.inspections} icon={<ScanSearch />} explanation={`In the selected ${RANGES.find((r) => r.value === days)?.label.toLowerCase()}.`} />
             <StatCard label="Larvae-positive checks" value={data.totals.larvae_detections} icon={<Bug />} tone="amber" explanation={`${data.totals.inspections ? Math.round((data.totals.larvae_detections / data.totals.inspections) * 100) : 0}% positivity rate.`} />
             <StatCard label="Larvae counted" value={data.totals.larvae_counted} icon={<Sigma />} tone="blue" explanation="Sum of estimated larvae across all checks." />
             <StatCard label="Aedes identifications" value={data.totals.aedes_detections} icon={<ShieldAlert />} tone="red" explanation="Detections of the two dengue vector species." />
           </div>
 
-          <div className="grid gap-6 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
             <ChartCard title="Larvae detection trend" description="Larvae-positive checks and total inspections" className="xl:col-span-2">
               <div className="h-72">
                 <ResponsiveContainer>
@@ -74,7 +74,7 @@ export default function AnalyticsPage() {
             </ChartCard>
           </div>
 
-          <div className="grid gap-6 xl:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
             <ChartCard title="Temperature & humidity trends" description="Daily averages across active devices">
               <div className="h-64">
                 <ResponsiveContainer>
@@ -110,7 +110,7 @@ export default function AnalyticsPage() {
             </ChartCard>
           </div>
 
-          <div className="grid gap-6 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
             <ChartCard title="Breeding source distribution" description="Larvae-positive checks by container type">
               <div className="h-72">
                 <ResponsiveContainer>
@@ -154,7 +154,7 @@ export default function AnalyticsPage() {
             </ChartCard>
           </div>
 
-          <div className="grid gap-6 xl:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
             <ChartCard title="Monthly detection statistics" description="Last 6 months — note the monsoon-season peak (simulated seasonality)">
               <div className="h-72">
                 <ResponsiveContainer>

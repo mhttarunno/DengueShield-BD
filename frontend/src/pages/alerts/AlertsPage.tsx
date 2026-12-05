@@ -44,8 +44,8 @@ function AlertCard({ a, focused }: { a: Alert; focused: boolean }) {
             </div>
             <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
               <span className="flex items-center gap-1"><MapPin className="size-3" />{a.location_name}, {tx(`areas.${a.area}`, a.area)}</span>
-              {a.device_id && <Link to={`/devices/${a.device_id}`} className="flex items-center gap-1 text-primary hover:underline"><Cpu className="size-3" />{a.device_id}</Link>}
-              {a.site_id && <Link to={`/breeding-sites?site=${a.site_id}`} className="flex items-center gap-1 text-primary hover:underline"><Target className="size-3" />{a.site_id}</Link>}
+              {a.device_id && <Link to={`/devices/${a.device_id}`} className="touch-hit flex items-center gap-1 text-primary hover:underline"><Cpu className="size-3" />{a.device_id}</Link>}
+              {a.site_id && <Link to={`/breeding-sites?site=${a.site_id}`} className="touch-hit flex items-center gap-1 text-primary hover:underline"><Target className="size-3" />{a.site_id}</Link>}
               <span title={formatDateTime(a.created_at, locale)}>{timeAgo(a.created_at, locale)}</span>
               <span className="font-mono">{a.id}</span>
             </div>
@@ -146,7 +146,7 @@ export default function AlertsPage() {
               options={[{ value: "priority", label: t("alerts.byPriority") }, { value: "newest", label: t("alerts.newest") }]} />
           </div>
         </div>
-        <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-4">
           <div className="relative">
             <Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" />
             <Input className="pl-9" placeholder={t("alerts.search")} aria-label={t("alerts.search")} value={q} onChange={(e) => setQ(e.target.value)} />

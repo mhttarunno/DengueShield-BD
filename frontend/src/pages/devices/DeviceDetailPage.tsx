@@ -35,14 +35,14 @@ export default function DeviceDetailPage() {
         actions={<><Button variant="outline" onClick={() => setEditOpen(true)}><Pencil /> Edit</Button><Button variant="outline" className="text-red-600" onClick={() => setRemoveOpen(true)}><Trash2 /> Remove</Button></>}
       />
       <div className="space-y-6">
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <StatCard label="Connection" value={titleCase(d.status)} icon={<Wifi />} tone={d.status === "online" ? "green" : d.status === "offline" ? "red" : "amber"} explanation={`Last communication ${timeAgo(d.last_seen)}`} />
           <StatCard label="Battery" value={d.battery} unit="%" icon={<Battery />} tone={d.battery < 20 ? "red" : d.battery < 50 ? "amber" : "green"} explanation={d.battery < 20 ? "Replace or recharge soon." : "Solar-assisted battery pack (simulated)."} />
           <StatCard label="Signal strength" value={d.signal} unit="%" icon={<Signal />} tone="blue" explanation="Wi-Fi / cellular link quality." />
           <StatCard label="Uptime (24 h)" value={d.uptime_pct} unit="%" icon={<Clock />} tone="slate" explanation="Share of hours with at least one heartbeat." />
         </div>
 
-        <div className="grid gap-6 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
           <Card>
             <CardHeader><CardTitle className="flex items-center gap-2"><Cpu className="size-4" /> Device information</CardTitle></CardHeader>
             <CardContent className="divide-y">
@@ -55,7 +55,7 @@ export default function DeviceDetailPage() {
               <KeyValue label="Firmware" value={`v${d.firmware} (placeholder)`} />
               <KeyValue label="Installed" value={formatDate(d.installed_at)} />
               <KeyValue label="Last communication" value={formatDateTime(d.last_seen)} />
-              <KeyValue label="Linked breeding sites" value={d.linked_sites.length ? d.linked_sites.map((s) => <Link key={s} to={`/breeding-sites?site=${s}`} className="ml-1 text-primary hover:underline">{s}</Link>) : "—"} />
+              <KeyValue label="Linked breeding sites" value={d.linked_sites.length ? d.linked_sites.map((s) => <Link key={s} to={`/breeding-sites?site=${s}`} className="touch-hit ml-1 text-primary hover:underline">{s}</Link>) : "—"} />
             </CardContent>
           </Card>
           <Card className="xl:col-span-2">
@@ -92,13 +92,13 @@ export default function DeviceDetailPage() {
         <Card>
           <CardHeader><CardTitle>Environmental sensor readings</CardTitle><CardDescription>Installed sensors and their current simulated values</CardDescription></CardHeader>
           <CardContent>
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
               {d.readings.map((r) => <ReadingCard key={r.key} reading={r} def={defs[r.key]} />)}
             </div>
           </CardContent>
         </Card>
 
-        <div className="grid gap-6 xl:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
           <Card>
             <CardHeader><CardTitle>Site context</CardTitle></CardHeader>
             <CardContent className="divide-y">
@@ -115,7 +115,7 @@ export default function DeviceDetailPage() {
                       <span className={`absolute -left-[5px] mt-1.5 size-2.5 rounded-full ${a.severity === "high" ? "bg-red-500" : a.severity === "moderate" ? "bg-amber-500" : "bg-primary"}`} />
                       <p className="font-medium">{a.title} <span className="text-xs font-normal text-muted-foreground">· {formatDateTime(a.timestamp)}</span></p>
                       <p className="text-muted-foreground">{a.description}</p>
-                      {a.kind === "detection" && a.ref_id && <Link to={`/breeding-sites?site=${a.ref_id}`} className="inline-flex items-center gap-1 text-xs text-primary hover:underline"><Target className="size-3" /> {a.ref_id}</Link>}
+                      {a.kind === "detection" && a.ref_id && <Link to={`/breeding-sites?site=${a.ref_id}`} className="touch-hit inline-flex items-center gap-1 text-xs text-primary hover:underline"><Target className="size-3" /> {a.ref_id}</Link>}
                     </li>
                   ))}
                 </ol>

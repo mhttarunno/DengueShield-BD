@@ -58,7 +58,7 @@ export default function ReportsPage() {
         }
       />
 
-      <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
+      <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-6">
         {(types ?? []).map((t) => (
           <button key={t.key} onClick={() => set({ type: t.key })}
             className={cn("cursor-pointer rounded-lg border bg-card p-3 text-left transition-colors hover:bg-muted/50", filters.type === t.key && "border-primary ring-2 ring-primary/20")}>
@@ -70,7 +70,7 @@ export default function ReportsPage() {
       </div>
 
       <Card className="mb-5 p-4">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-1.5"><Label htmlFor="start">From</Label><Input id="start" type="date" value={filters.start} max={filters.end} onChange={(e) => set({ start: e.target.value })} /></div>
           <div className="space-y-1.5"><Label htmlFor="end">To</Label><Input id="end" type="date" value={filters.end} max={iso(today)} onChange={(e) => set({ end: e.target.value })} /></div>
           <div className="space-y-1.5"><Label>Location / area</Label>

@@ -26,6 +26,14 @@
   --danger: #dc2626;
   --info: #2563eb;
   --radius: 0.75rem;
+  /* Brand identity: one gradient, used for primary actions, the logo and hero surfaces. */
+  --brand-gradient: linear-gradient(135deg, #0f5132 0%, #146c43 45%, #0e9f6e 100%);
+  --brand-gradient-soft: linear-gradient(135deg, rgba(20, 108, 67, 0.1), rgba(13, 148, 136, 0.06) 60%, rgba(37, 99, 235, 0.05));
+  /* App backdrop: two very soft colour fields so surfaces read as layered, not flat. */
+  --backdrop: radial-gradient(60rem 40rem at 0% -10%, rgba(16, 185, 129, 0.09), transparent 60%),
+    radial-gradient(50rem 36rem at 100% 0%, rgba(14, 165, 233, 0.07), transparent 60%);
+  --card-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --glass: rgba(255, 255, 255, 0.72);
 }
 
 .dark {
@@ -45,6 +53,12 @@
   --ring: #34d399;
   --sidebar: #07110d;
   --sidebar-foreground: #c3d6cb;
+  --brand-gradient: linear-gradient(135deg, #0f5132 0%, #15804f 45%, #10b981 100%);
+  --brand-gradient-soft: linear-gradient(135deg, rgba(16, 185, 129, 0.12), rgba(13, 148, 136, 0.07) 60%, rgba(59, 130, 246, 0.06));
+  --backdrop: radial-gradient(60rem 40rem at 0% -10%, rgba(16, 185, 129, 0.08), transparent 60%),
+    radial-gradient(50rem 36rem at 100% 0%, rgba(56, 189, 248, 0.05), transparent 60%);
+  --card-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --glass: rgba(17, 29, 24, 0.72);
 }
 
 @theme inline {
@@ -84,7 +98,8 @@
     height: 100%;
   }
   body {
-    background: var(--background);
+    background: var(--backdrop), var(--background);
+    background-attachment: fixed;
     color: var(--foreground);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
@@ -98,12 +113,34 @@
     line-height: 1.65;
     overflow-wrap: anywhere;
   }
+  /* ...but never split numbers, phone numbers or IDs mid-way. */
+  html[lang="bn"] .tabular-nums,
+  html[lang="bn"] .font-mono,
+  html[lang="bn"] a[href^="tel:"] b {
+    overflow-wrap: normal;
+    white-space: nowrap;
+  }
+  html[lang="bn"] [class*="tracking-["],
   html[lang="bn"] .tracking-widest,
   html[lang="bn"] .tracking-wider,
   html[lang="bn"] .uppercase {
     letter-spacing: 0;
     text-transform: none;
   }
+}
+
+/* ---------- Brand utilities ---------- */
+@utility bg-brand {
+  background-image: var(--brand-gradient);
+}
+@utility bg-brand-soft {
+  background-image: var(--brand-gradient-soft);
+}
+/* Frosted surface for bars and overlays that sit above content (topbar, map panels). Not used for ordinary cards. */
+@utility glass {
+  background-color: var(--glass);
+  backdrop-filter: blur(14px) saturate(1.4);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
 }
 
 /* ---------- Motion (dependency-free, driven by Radix data-state) ---------- */
@@ -116,6 +153,7 @@
 @keyframes ds-from-left { from { translate: -100% 0; } }
 @keyframes ds-to-left { to { translate: -100% 0; } }
 @keyframes ds-rise { from { opacity: 0; translate: 0 6px; } }
+@keyframes ds-ping { 0% { scale: 1; opacity: 0.9; } 80%, 100% { scale: 2.6; opacity: 0; } }
 @keyframes ds-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 
 .ds-overlay[data-state="open"] { animation: ds-fade-in 180ms ease-out; }
@@ -133,6 +171,49 @@
 .ds-menu[data-state="instant-open"] { animation: ds-pop-in 140ms cubic-bezier(0.16, 1, 0.3, 1); }
 .ds-menu[data-state="closed"] { animation: ds-pop-out 100ms ease-in; }
 
+/* Expanding ring on map nodes (SVG): scale from the node's own centre. */
+.ds-ping { transform-box: fill-box; transform-origin: center; animation: ds-ping 2.6s cubic-bezier(0, 0, 0.2, 1) infinite; }
+
+/* Fluid type: scales smoothly between small phones and large desktops instead of jumping at breakpoints. */
+@utility text-fluid-title { font-size: clamp(1.35rem, 1.1rem + 0.85vw, 1.75rem); line-height: 1.2; }
+@utility text-fluid-stat { font-size: clamp(1.45rem, 1.25rem + 0.6vw, 1.75rem); line-height: 1.25; }
+
+/* Touch: grow a small control's hit area to at least 44×44 without changing how it looks.
+   Percent insets resolve against the element itself, so the ::after extends only as far as needed. */
+@utility touch-hit {
+  @media (pointer: coarse) {
+    position: relative;
+    &::after {
+      content: "";
+      position: absolute;
+      inset-block: min(0px, calc((100% - 44px) / 2));
+      inset-inline: min(0px, calc((100% - 44px) / 2));
+    }
+  }
+}
+
+/* Leaflet: 44px zoom buttons on touch screens */
+.leaflet-touch .leaflet-bar a { width: 44px; height: 44px; line-height: 44px; font-size: 20px; }
+
+/* ---------- Login: surveillance visuals ---------- */
+@keyframes ds-wing-l { from { rotate: -8deg; } to { rotate: 22deg; } }
+@keyframes ds-wing-r { from { rotate: 8deg; } to { rotate: -22deg; } }
+.ds-wing { transform-box: view-box; }
+.ds-wing-l { animation: ds-wing-l 70ms ease-in-out infinite alternate; }
+.ds-wing-r { animation: ds-wing-r 70ms ease-in-out infinite alternate; }
+@keyframes ds-sweep { to { rotate: 360deg; } }
+.ds-sweep { transform-box: view-box; animation: ds-sweep 7s linear infinite; }
+@keyframes ds-scan { from { translate: 0 -8%; } to { translate: 0 108%; } }
+.ds-scan { animation: ds-scan 5.5s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
+@keyframes ds-flow { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -220; } }
+.ds-flow { animation: ds-flow 3.2s linear infinite; }
+@keyframes ds-drift { 0%, 100% { translate: 0 0; } 50% { translate: 4% -3%; } }
+.ds-drift { animation: ds-drift 26s ease-in-out infinite; }
+@keyframes ds-shine { from { background-position: 200% 0; } to { background-position: -100% 0; } }
+.ds-shine { background-size: 220% 100%; animation: ds-shine 1.6s ease-out 1.6s both; }
+@keyframes ds-lock { 0%, 70%, 100% { opacity: 0.45; scale: 1.12; } 78%, 92% { opacity: 1; scale: 1; } }
+.ds-lock { animation: ds-lock 4.5s ease-in-out infinite; }
+
 /* Loading skeleton: a soft moving sheen instead of a blink. */
 .ds-skeleton {
   background: linear-gradient(90deg, var(--muted) 25%, color-mix(in oklab, var(--muted) 55%, var(--card)) 50%, var(--muted) 75%);
@@ -144,7 +225,8 @@
    "backwards" fill only applies before the animation runs, so it never overrides hover transforms afterwards. */
 @layer components {
 .ds-card {
-  box-shadow: 0 1px 2px rgba(16, 40, 28, 0.05), 0 2px 8px -4px rgba(16, 40, 28, 0.08);
+  background-image: linear-gradient(180deg, transparent 60%, color-mix(in oklab, var(--muted) 35%, transparent));
+  box-shadow: var(--card-highlight), 0 1px 2px rgba(16, 40, 28, 0.05), 0 2px 8px -4px rgba(16, 40, 28, 0.08);
   transition: box-shadow 200ms ease, border-color 200ms ease;
   animation: ds-rise 320ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
 }
@@ -153,9 +235,9 @@
 .ds-card:nth-child(4) { animation-delay: 90ms; }
 .ds-card:nth-child(5) { animation-delay: 120ms; }
 .ds-card:nth-child(n + 6) { animation-delay: 150ms; }
-.dark .ds-card { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 2px 8px -4px rgba(0, 0, 0, 0.4); }
+.dark .ds-card { box-shadow: var(--card-highlight), 0 1px 2px rgba(0, 0, 0, 0.3), 0 2px 8px -4px rgba(0, 0, 0, 0.4); }
 @media (hover: hover) {
-  .ds-card:hover { box-shadow: 0 1px 2px rgba(16, 40, 28, 0.05), 0 6px 18px -8px rgba(16, 40, 28, 0.16); }
+  .ds-card:hover { box-shadow: var(--card-highlight), 0 1px 2px rgba(16, 40, 28, 0.05), 0 6px 18px -8px rgba(16, 40, 28, 0.16); }
   .dark .ds-card:hover { border-color: color-mix(in oklab, var(--border) 70%, var(--foreground) 12%); }
 }
 }
@@ -175,6 +257,18 @@
     scroll-behavior: auto !important;
   }
   .ds-lift:hover { translate: none; }
+}
+
+/* Charts: Recharts makes each chart focusable so arrow keys can move the tooltip. A click or tap focuses it too,
+   and the browser drew its default black box. Show a ring only for keyboard focus, in the app's own focus style. */
+.recharts-surface:focus,
+.recharts-wrapper :focus {
+  outline: none;
+}
+.recharts-surface:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  border-radius: 6px;
 }
 
 /* Thin scrollbars */

@@ -71,7 +71,7 @@ export function RegisterSiteDialog({ open, onOpenChange, onCreated }: { open: bo
           <DialogTitle>Register a breeding / monitoring site</DialogTitle>
           <DialogDescription>Demo record — stored in memory until the backend restarts. Weather values are taken from a nearby device when available.</DialogDescription>
         </DialogHeader>
-        <form onSubmit={submit} className="grid gap-4 overflow-y-auto p-5 sm:grid-cols-2">
+        <form onSubmit={submit} className="grid grid-cols-1 gap-4 overflow-y-auto p-5 sm:grid-cols-2">
           <div className="space-y-1.5 sm:col-span-2">
             <Label htmlFor="name">Site name</Label>
             <Input id="name" placeholder="e.g. Rooftop garden drums" {...form.register("name")} />

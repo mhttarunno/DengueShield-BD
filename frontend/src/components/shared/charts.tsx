@@ -35,12 +35,12 @@ export function RangeFilter<T extends string | number>({ value, options, onChang
 }) {
   const id = useId();
   return (
-    <div role="radiogroup" aria-label={label} className={cn("inline-flex shrink-0 items-center rounded-lg bg-muted p-0.5 text-xs font-medium", className)}>
+    <div role="radiogroup" aria-label={label} className={cn("inline-flex shrink-0 items-center rounded-lg bg-muted p-0.5 text-xs font-medium ring-1 ring-inset ring-border/70", className)}>
       {options.map((o) => {
         const active = o.value === value;
         return (
           <button key={String(o.value)} type="button" role="radio" aria-checked={active} onClick={() => onChange(o.value)}
-            className={cn("relative cursor-pointer whitespace-nowrap rounded-md px-2.5 py-1 transition-colors", active ? "text-foreground" : "text-muted-foreground hover:text-foreground")}>
+            className={cn("touch-hit cursor-pointer whitespace-nowrap rounded-md px-2.5 py-1 transition-colors pointer-coarse:px-3.5 pointer-coarse:py-3", active ? "text-foreground" : "text-muted-foreground hover:text-foreground")}>
             {active && <motion.span layoutId={`range-${id}`} className="absolute inset-0 rounded-md bg-card shadow-sm" transition={{ type: "spring", bounce: 0.15, duration: 0.35 }} />}
             <span className="relative">{o.label}</span>
           </button>

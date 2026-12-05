@@ -1,4 +1,5 @@
-import { PanelLeftClose, PanelLeftOpen, ShieldCheck } from "lucide-react";
+import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { BrandLogo } from "@/components/brand/BrandMark";
 import { motion } from "motion/react";
 import { NavLink } from "react-router-dom";
 import { Tooltip } from "@/components/ui/overlays";
@@ -8,16 +9,7 @@ import { cn } from "@/lib/utils";
 import { NAV, groupLabel, navLabel } from "./nav";
 
 export function Logo({ collapsed }: { collapsed?: boolean }) {
-  return (
-    <div className="flex items-center gap-2.5">
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#146C43] to-[#10B981] text-white shadow-lg shadow-emerald-900/30">
-        <ShieldCheck className="size-5" />
-      </span>
-      {!collapsed && (
-        <p className="text-base font-bold leading-tight tracking-tight text-white">DengueShield <span className="text-emerald-400">BD</span></p>
-      )}
-    </div>
-  );
+  return <BrandLogo collapsed={collapsed} />;
 }
 
 export function SidebarNav({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: () => void }) {
@@ -28,7 +20,7 @@ export function SidebarNav({ collapsed, onNavigate }: { collapsed: boolean; onNa
     <nav className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-3 py-4 scroll-thin" aria-label={t("nav.mainNav")}>
       {NAV.map((group) => (
         <div key={group.key}>
-          {!collapsed && <p className="mb-1.5 px-3 text-[10px] font-semibold uppercase tracking-widest text-sidebar-foreground/45">{t(groupLabel(group))}</p>}
+          {!collapsed && <p className="mb-1.5 px-3 text-[10px] font-semibold uppercase tracking-widest text-sidebar-foreground/40">{t(groupLabel(group))}</p>}
           <ul className="space-y-0.5">
             {group.items.map((item) => {
               const label = t(navLabel(item));
@@ -39,8 +31,8 @@ export function SidebarNav({ collapsed, onNavigate }: { collapsed: boolean; onNa
                   onClick={onNavigate}
                   className={({ isActive }) =>
                     cn(
-                      "group relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-                      isActive ? "bg-white/10 text-white" : "text-sidebar-foreground/75 hover:bg-white/5 hover:text-white",
+                      "group relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors pointer-coarse:py-3",
+                      isActive ? "bg-gradient-to-r from-emerald-400/[0.16] to-white/[0.04] text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)]" : "text-sidebar-foreground/75 hover:bg-white/[0.06] hover:text-white",
                       collapsed && "justify-center px-0",
                     )
                   }
@@ -48,7 +40,7 @@ export function SidebarNav({ collapsed, onNavigate }: { collapsed: boolean; onNa
                   {({ isActive }) => (
                     <>
                       {isActive && <motion.span layoutId="nav-active" className="absolute inset-y-1.5 left-0 w-1 rounded-r-full bg-emerald-400" transition={{ type: "spring", bounce: 0.2, duration: 0.4 }} />}
-                      <item.icon className={cn("size-[18px] shrink-0", isActive && "text-emerald-400")} />
+                      <item.icon className={cn("size-[18px] shrink-0 transition-colors", isActive ? "text-emerald-400" : "group-hover:text-emerald-300")} />
                       {!collapsed && <span className="truncate">{label}</span>}
                       {item.to === "/alerts" && unread > 0 && (
                         <span className={cn("rounded-full bg-red-500 text-[10px] font-bold text-white", collapsed ? "absolute right-1 top-1 size-2" : "ml-auto px-1.5 py-0.5")}>
@@ -88,7 +80,7 @@ export function ConnectionStatus({ collapsed }: { collapsed?: boolean }) {
 export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
   const { t } = useTranslation();
   return (
-    <aside className={cn("hidden h-dvh shrink-0 flex-col overflow-hidden whitespace-nowrap bg-sidebar text-sidebar-foreground transition-[width] duration-300 ease-out lg:flex", collapsed ? "w-[72px]" : "w-64")}>
+    <aside className={cn("hidden h-dvh shrink-0 flex-col overflow-hidden whitespace-nowrap bg-sidebar bg-[radial-gradient(18rem_12rem_at_0%_0%,rgba(16,185,129,0.16),transparent_70%),linear-gradient(180deg,transparent,rgba(0,0,0,0.25))] text-sidebar-foreground transition-[width] duration-300 ease-out lg:flex", collapsed ? "w-[72px]" : "w-64")}>
       <div className={cn("flex h-16 shrink-0 items-center border-b border-white/10 px-4", collapsed && "justify-center px-0")}>
         <Logo collapsed={collapsed} />
       </div>
@@ -97,7 +89,7 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
         <ConnectionStatus collapsed={collapsed} />
         <button
           onClick={onToggle}
-          className={cn("flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-xs text-sidebar-foreground/70 hover:bg-white/5 hover:text-white", collapsed && "justify-center px-0")}
+          className={cn("flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-xs pointer-coarse:py-3.5 text-sidebar-foreground/70 hover:bg-white/5 hover:text-white", collapsed && "justify-center px-0")}
           aria-label={collapsed ? t("sidebar.expand") : t("sidebar.collapse")}
         >
           {collapsed ? <PanelLeftOpen className="size-4" /> : <><PanelLeftClose className="size-4" /> {t("sidebar.collapse")}</>}

@@ -12,6 +12,7 @@ import { Badge, Card, CardContent, CardHeader, CardTitle, Checkbox, Input } from
 import { useDetections, useDevices, useLive, useLocations, useSites } from "@/hooks/queries";
 import { formatDateTime } from "@/lib/format";
 import { useTranslation } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
 import { RISK_COLORS, RISK_LABEL, RISK_ORDER } from "@/lib/status";
 import type { BreedingSite, Device, Location } from "@/types";
 
@@ -40,6 +41,38 @@ function PreventFocusScroll() {
     const original = HTMLElement.prototype.focus;
     el.focus = (opts?: FocusOptions) => original.call(el, { ...opts, preventScroll: true });
   }, [map]);
+  return null;
+}
+
+/** Keeps Leaflet sized to its card whenever the layout changes (sidebar collapse, panels, rotation). */
+function AutoResize() {
+  const map = useMap();
+  useEffect(() => {
+    const ro = new ResizeObserver(() => map.invalidateSize({ debounceMoveend: true }));
+    ro.observe(map.getContainer());
+    return () => ro.disconnect();
+  }, [map]);
+  return null;
+}
+
+/**
+ * Touch screens: one finger scrolls the page, two fingers pan and zoom the map (Leaflet's pinch handler pans with the
+ * fingers' midpoint). Without this a full-width map traps the page scroll. A one-finger drag shows a short hint.
+ */
+function TouchGestures({ onHint }: { onHint: (show: boolean) => void }) {
+  const map = useMap();
+  useEffect(() => {
+    if (!window.matchMedia("(pointer: coarse)").matches) return;
+    map.dragging.disable();
+    const el = map.getContainer();
+    let timer: number | undefined;
+    const onMove = (e: TouchEvent) => {
+      if (e.touches.length !== 1) { onHint(false); return; }
+      onHint(true); window.clearTimeout(timer); timer = window.setTimeout(() => onHint(false), 1400);
+    };
+    el.addEventListener("touchmove", onMove, { passive: true });
+    return () => { el.removeEventListener("touchmove", onMove); window.clearTimeout(timer); map.dragging.enable(); };
+  }, [map, onHint]);
   return null;
 }
 
@@ -184,6 +217,8 @@ export default function MapPage() {
   const devices = useDevices();
   const { data: meta } = useLocations();
   const [layers, setLayers] = useState({ devices: true, sites: true, citizen: true, resolved: true, zones: true });
+  const [legendOpen, setLegendOpen] = useState(false);
+  const [touchHint, setTouchHint] = useState(false);
   const { t, tx } = useTranslation();
   const [riskFilter, setRiskFilter] = useState("all");
   const [detection, setDetection] = useState("all");
@@ -244,10 +279,10 @@ export default function MapPage() {
       <PageHeader title="Geographic Surveillance & Risk Map" description="Monitoring devices and breeding sites across Bangladesh. Click a marker for details." />
       <div className="mb-4"><Notice tone="amber" icon={<MapPin />}><b>Demonstration environment.</b> Coordinates, devices and readings are simulated and do not represent real public-health surveillance data.</Notice></div>
       {err ? <ErrorState error={err} /> : (
-        <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
           <div className="space-y-4">
             <Card className="p-3">
-              <div className="grid gap-2 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]">
+              <div className="grid grid-cols-1 gap-2 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]">
                 <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); search(); }}>
                   <div className="relative flex-1">
                     <Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" />
@@ -273,12 +308,14 @@ export default function MapPage() {
               </div>
             </Card>
 
-            <Card className="relative h-[620px] overflow-hidden">
+            <Card className="relative h-[clamp(340px,64dvh,620px)] overflow-hidden">
               {sites.isLoading || devices.isLoading ? <div className="p-6"><LoadingState label="Loading map data…" /></div> : (
                 <MapContainer center={BD_CENTER} zoom={7} scrollWheelZoom className="h-full w-full">
                   <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
                   <FlyTo target={fly} />
                   <PreventFocusScroll />
+                  <AutoResize />
+                  <TouchGestures onHint={setTouchHint} />
                   {layers.zones && zones.map((z) => (
                     <Circle key={z.loc.id} interactive={false} center={[z.loc.lat, z.loc.lng]} radius={LEVEL_RANK[z.level] >= 2 ? 1800 : 1100}
                       pathOptions={{ color: RISK_COLORS[z.level], fillColor: RISK_COLORS[z.level], fillOpacity: 0.12, weight: 1, dashArray: "4 4" }} />
@@ -328,8 +365,18 @@ export default function MapPage() {
                   })}
                 </MapContainer>
               )}
-              <div className="absolute bottom-3 left-3 z-[400] rounded-lg border bg-card/95 p-2.5 text-xs shadow-md">
-                <p className="mb-1 font-semibold">Legend</p>
+              {touchHint && (
+                <div aria-hidden className="pointer-events-none absolute inset-0 z-[450] flex items-center justify-center bg-black/35 p-6 text-center text-sm font-medium text-white">
+                  {t("map.twoFingers")}
+                </div>
+              )}
+              {/* legend: always open from sm up; on phones it folds away so it doesn't cover the map */}
+              <button type="button" onClick={() => setLegendOpen((o) => !o)} aria-expanded={legendOpen}
+                className="glass absolute bottom-3 left-3 z-[400] flex h-11 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold shadow-lg sm:hidden">
+                <Layers className="size-4" /> {legendOpen ? t("map.hideLegend") : t("map.showLegend")}
+              </button>
+              <div className={cn("glass absolute bottom-3 left-3 z-[400] rounded-xl border p-2.5 text-xs shadow-lg max-sm:bottom-16", legendOpen ? "block" : "hidden sm:block")}>
+                <p className="mb-1 font-semibold">{t("map.legend")}</p>
                 {RISK_ORDER.map((r) => <p key={r} className="flex items-center gap-1.5"><span className="size-2.5 rounded-full" style={{ background: RISK_COLORS[r] }} />{RISK_LABEL[r]} risk site</p>)}
                 <p className="flex items-center gap-1.5"><span className="size-2.5 rotate-45 rounded-[50%_50%_50%_0] bg-violet-600" />{t("map.citizenLegend")}</p>
                 <p className="flex items-center gap-1.5"><span className="size-2.5 rounded-full border border-emerald-500 bg-emerald-100" />Resolved site</p>

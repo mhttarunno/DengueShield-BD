@@ -32,7 +32,7 @@ export function AnalysisResultView({ result, imageSrc, onDownload, onReset, down
         </div>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[1.2fr_1fr]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1.2fr_1fr]">
         <Card>
           <CardHeader><CardTitle>Original & annotated image</CardTitle><CardDescription>{result.filename} · {formatBytes(result.size_bytes)}</CardDescription></CardHeader>
           <CardContent>
@@ -55,7 +55,7 @@ export function AnalysisResultView({ result, imageSrc, onDownload, onReset, down
         </Card>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
         {result.larvae && (
           <Card>
             <CardHeader><CardTitle className="flex items-center gap-2"><Bug className="size-4 text-amber-600" /> Larvae Detection</CardTitle></CardHeader>
@@ -109,7 +109,7 @@ export function AnalysisResultView({ result, imageSrc, onDownload, onReset, down
         </Card>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader><CardTitle>Risk Assessment</CardTitle><CardDescription>Transparent placeholder scoring</CardDescription></CardHeader>
           <CardContent><RiskBreakdown risk={result.risk} /></CardContent>

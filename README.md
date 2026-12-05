@@ -42,11 +42,50 @@ The interface also has a collapsible sidebar, a mobile drawer, a global search (
 No UI dependencies were added. Everything builds on the existing Tailwind, Radix, `motion` and Recharts stack.
 
 - **Tokens.** Colours, radii and shadows are CSS variables in `src/index.css`, with matching light and dark palettes. Status colours come from `src/lib/status.ts` and are reused everywhere.
+- **Brand identity.**
+  - **One brand gradient** (`--brand-gradient`, used via the `bg-brand` utility) covers primary buttons, the logo, the avatar, user chat bubbles and hero banners.
+  - **A soft colour-field backdrop** (`--backdrop`) sits behind the app, and cards are layered with a subtle edge and top highlight.
+  - **A `glass` utility** is reserved for the topbar and map overlays.
+  - **KPI cards** each carry a faint wash of their status tone.
 - **Building blocks.**
   - In `components/shared`: `PageHeader` (with breadcrumbs from the navigation), `StatCard` (animated counter; shows a trend only when the API returns a previous value), `ChartCard`, `EmptyState`, `ErrorState`, skeletons, badges and `ConfirmDialog`.
   - In `components/shared/charts.tsx`: shared axis, grid and tooltip styles, a `RangeFilter` segmented control, `ChartBody` (handles loading and empty states) and `Legend`.
 - **Motion.** Page, tab, dialog, menu and tooltip transitions use short CSS keyframes keyed to Radix `data-state`. Counters, filters and the sidebar indicator use `motion`. `prefers-reduced-motion` is respected by both CSS and `MotionConfig`.
 - **Bilingual.** Every new component reads its text from `src/lib/i18n.ts` and formats numbers in the active language.
+
+## Brand & sign-in
+
+- **Map data** (`src/components/brand/bdGeo.ts`): Bangladesh's boundary from [Natural Earth](https://www.naturalearthdata.com/) 1:10m Admin-0 countries (public domain).
+  - It is projected equirectangularly with a cos 23.7° correction and simplified to about 1.2 km, keeping the mainland and the larger islands (Bhola, Hatiya, Maheshkhali, Sandwip and others).
+  - City points sit at their real coordinates.
+  - The file is generated, so don't edit it by hand.
+- **Logo** (`src/components/brand/BrandMark.tsx`, also `public/favicon.svg`):
+  - A teal-to-green shield stands for protection.
+  - It carries the real outline of Bangladesh, smoothed slightly so river-mouth inlets don't break up at icon sizes.
+  - A red dot at Dhaka's true position stands for both the flag's sun and the network hub.
+  - A struck-through mosquito on the shield's shoulder stands for prevention. It's dropped in the compact form (favicon, collapsed sidebar), which stays legible down to 16 px.
+- **Sign-in page** (`/login`): a full-screen, dark "surveillance console".
+  - `SurveillanceMap.tsx` shows the accurate map with glowing city beacons, arcs from Dhaka carrying moving data pulses, a radar sweep and a scan line clipped to the country.
+  - `Mosquito.tsx` is an original Aedes aegypti illustration with banded legs and the white lyre mark on the thorax. Its wings beat and it drifts under a detection reticle.
+  - The motto *ঝুঁকির আগেই সংকেত, প্রতিরোধেই নতুন বাংলাদেশ।* is revealed word by word, with glowing highlights on the key words. The supporting line follows, with an English translation in English mode.
+  - The sign-in form (`LoginForm.tsx`) sits in a floating panel. It validates input, has show/hide password, remember-me and forgot-password, and handles loading and error states. It works in English and Bengali, light and dark.
+  - **Nothing on this page is live data:** the monitoring points, links and the "AI detection" are labelled as a simulated demo or an illustration, in both languages.
+  - Every effect is CSS or `motion`, with no extra dependencies, and stops under `prefers-reduced-motion`.
+- **Sign-up page** (`/signup`): the same scene (`AuthLayout.tsx`) with `SignupForm.tsx`.
+  - Fields: name, email, optional organization, password with a strength meter, password confirmation, and consent.
+  - It validates input and handles loading and error states. It shows "check your email" when the server needs confirmation, and signs straight in when the server returns a session.
+  - The sign-in and sign-up pages link to each other.
+- **Supabase:** set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `frontend/.env` (see `.env.example`) and both pages switch to Supabase Auth (`src/services/auth.ts`).
+  - They call Supabase's REST API directly (`/auth/v1/signup` and `/auth/v1/token?grant_type=password`), so no SDK is needed. Swap in `@supabase/supabase-js` later if you like.
+  - The name and organization go into the user's metadata (`full_name`, `organization`).
+  - With Supabase, sign-in takes an email address, not a username.
+- **Auth integration:** the backend has no accounts yet (`/api/health` reports `auth: "not implemented"`), so the dashboard stays open to everyone. The sign-in form is ready for a standard token endpoint:
+  - `POST /api/auth/login` with `{ "username", "password" }` should return `{ "access_token", "token_type" }`.
+  - A 404, 405 or 501 response shows "Sign-in isn't enabled on this server yet" with a "Continue as guest" link.
+  - A 400, 401, 403 or 422 response shows an "invalid credentials" message.
+  - Without Supabase, sign-up posts to `POST /api/auth/register` with `{ "full_name", "email", "password", "organization" }`. A missing endpoint shows "Registration isn't connected yet".
+  - On success, only the server-issued token is stored: in `localStorage` with "Remember me", otherwise in `sessionStorage`. The API client then sends it as an `Authorization` header (`src/lib/session.ts`, `src/services/auth.ts`).
+  - There are no hard-coded credentials and no simulated login.
 
 ## Architecture
 

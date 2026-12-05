@@ -38,7 +38,7 @@ function DetectionDialog({ record, onClose }: { record: DetectionRecord | null; 
               <DialogTitle>Detection {record.id}</DialogTitle>
               <DialogDescription>{formatDateTime(record.timestamp)} · {record.location_name}, {record.area}</DialogDescription>
             </DialogHeader>
-            <div className="grid gap-5 overflow-y-auto p-5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-5 overflow-y-auto p-5 sm:grid-cols-2">
               <div>
                 <div className="relative">
                   <SiteImage category={CATEGORY_KEY[record.container ?? "Other"] ?? "other"} className="aspect-[4/3]" label="Image placeholder" />
@@ -107,7 +107,7 @@ export default function DetectionPage() {
       />
       {error ? <ErrorState error={error} onRetry={refetch} /> : isLoading ? <GridSkeleton count={4} /> : (
         <div className="space-y-6">
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard label="Detection records" value={items.length} icon={<ScanSearch />} explanation="Matching the current filters (30 days)." />
             <StatCard label="Larvae-positive" value={positives.length} icon={<Bug />} tone="amber" explanation={`${positives.reduce((a, d) => a + d.larva_count, 0)} larvae counted in total.`} />
             <StatCard label="Aedes identifications" value={aedes.length} icon={<ShieldAlert />} tone="red" explanation="Aedes aegypti and Aedes albopictus — the dengue vectors." />
@@ -115,7 +115,7 @@ export default function DetectionPage() {
           </div>
 
           <Card className="p-4">
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <Select ariaLabel="Area" value={area} onValueChange={setArea} options={[{ value: "all", label: "All areas" }, ...(meta?.areas ?? []).map((a) => ({ value: a, label: a }))]} />
               <Select ariaLabel="Larvae" value={larvae} onValueChange={setLarvae} options={[{ value: "all", label: "Larvae: any" }, { value: "yes", label: "Larvae detected" }, { value: "no", label: "No larvae" }]} />
               <Select ariaLabel="Source" value={source} onValueChange={setSource} options={[{ value: "all", label: "All sources" }, { value: "device_camera", label: "Device camera" }, { value: "field_inspection", label: "Field inspection" }, { value: "user_upload", label: "User upload" }, { value: "citizen_report", label: "Citizen report" }]} />
@@ -183,13 +183,13 @@ export default function DetectionPage() {
                   )}
                 </CardContent>
               </Card>
-              <div className="grid gap-4 xl:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
                 {(species.data ?? []).map((s) => <SpeciesCard key={s.key} species={s} />)}
               </div>
             </TabsContent>
 
             <TabsContent value="containers">
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
                 {containerCounts.map((c) => (
                   <Card key={c.name} className="overflow-hidden">
                     <SiteImage category={CATEGORY_KEY[c.name] ?? "other"} className="aspect-[16/9] rounded-none" label={c.name} />

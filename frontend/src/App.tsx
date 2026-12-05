@@ -1,4 +1,4 @@
-import { lazy } from "react";
+import { lazy, Suspense } from "react";
 import { Route, Routes } from "react-router-dom";
 import { AppLayout } from "@/components/layout/AppLayout";
 
@@ -19,10 +19,15 @@ const Devices = lazy(() => import("@/pages/devices/DevicesPage"));
 const DeviceDetail = lazy(() => import("@/pages/devices/DeviceDetailPage"));
 const SettingsPage = lazy(() => import("@/pages/settings/SettingsPage"));
 const NotFound = lazy(() => import("@/pages/NotFoundPage"));
+const Login = lazy(() => import("@/pages/auth/LoginPage"));
+const Signup = lazy(() => import("@/pages/auth/SignupPage"));
 
 export default function App() {
   return (
     <Routes>
+      {/* Stand-alone pages outside the dashboard shell */}
+      <Route path="login" element={<Suspense fallback={null}><Login /></Suspense>} />
+      <Route path="signup" element={<Suspense fallback={null}><Signup /></Suspense>} />
       <Route element={<AppLayout />}>
         <Route index element={<Overview />} />
         <Route path="monitoring" element={<Monitoring />} />

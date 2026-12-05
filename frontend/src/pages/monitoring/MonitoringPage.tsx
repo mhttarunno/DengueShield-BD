@@ -58,7 +58,7 @@ export default function MonitoringPage() {
       />
 
       <Card className="mb-5 p-4">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <Select ariaLabel="Area" value={area} onValueChange={(v) => { setArea(v); setLocation("all"); }}
             options={[{ value: "all", label: "All areas" }, ...(meta?.areas ?? []).map((a) => ({ value: a, label: a }))]} />
           <Select ariaLabel="Location" value={location} onValueChange={setLocation}
@@ -80,7 +80,7 @@ export default function MonitoringPage() {
       {live.error ? <ErrorState error={live.error} onRetry={live.refetch} /> : live.isLoading ? <GridSkeleton count={8} /> : devices.length === 0 ? (
         <EmptyState title="No devices match these filters" description="Try another area, location or sensor type." />
       ) : (
-        <div className="grid gap-6 xl:grid-cols-[300px_1fr]">
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-[300px_1fr]">
           <Card className="h-fit xl:sticky xl:top-4">
             <CardHeader><CardTitle>Devices</CardTitle><CardDescription>Select a device to inspect</CardDescription></CardHeader>
             <CardContent className="max-h-[70vh] space-y-1.5 overflow-y-auto scroll-thin">
@@ -121,7 +121,7 @@ export default function MonitoringPage() {
                 ))}
               </div>
 
-              <div className="grid gap-6 2xl:grid-cols-3">
+              <div className="grid grid-cols-1 gap-6 2xl:grid-cols-3">
                 <Card className="2xl:col-span-2">
                   <CardHeader>
                     <CardTitle>{history.data?.series[0]?.label ?? "History"} — {RANGES.find((r) => r.value === hours)?.label}</CardTitle>

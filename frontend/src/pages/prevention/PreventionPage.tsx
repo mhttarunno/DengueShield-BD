@@ -73,11 +73,11 @@ export default function PreventionPage() {
   return (
     <>
       <PageHeader title={t("prevention.title")} description={t("prevention.description")} demo={false} />
-      <Card className="mb-6 overflow-hidden border-0 bg-gradient-to-br from-[#0d2a1e] via-[#146C43] to-[#10B981] text-white">
-        <div className="grid gap-4 p-6 md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:p-8">
+      <Card className="mb-6 overflow-hidden border-0 bg-brand text-white">
+        <div className="grid grid-cols-1 gap-4 p-6 md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:p-8">
           <div>
             <p className="text-sm font-medium text-emerald-100">{t("prevention.heroKicker")}</p>
-            <h3 className="mt-1 text-2xl font-semibold">{t("prevention.heroTitle")}</h3>
+            <h3 className="mt-1 text-fluid-title font-semibold text-balance">{t("prevention.heroTitle")}</h3>
             <p className="mt-2 max-w-2xl text-sm text-emerald-50/90">{t("prevention.heroText")}</p>
           </div>
           <div className="flex flex-wrap gap-2 md:flex-col">
@@ -99,14 +99,14 @@ export default function PreventionPage() {
         </TabsList>
 
         <TabsContent value="checklists">
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <Checklist kind="daily" items={DAILY_CHECKLIST} title={t("prevention.dailyTitle")} description={t("prevention.dailyDesc")} icon={<Sun className="size-4 text-amber-500" />} />
             <Checklist kind="weekly" items={WEEKLY_CHECKLIST} title={t("prevention.weeklyTitle")} description={t("prevention.weeklyDesc")} icon={<CalendarCheck className="size-4 text-primary" />} />
           </div>
         </TabsContent>
 
         <TabsContent value="topics">
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
             {TOPICS.map((topic, i) => {
               const Icon = ICONS[topic.icon] ?? Bug;
               return (
@@ -129,7 +129,7 @@ export default function PreventionPage() {
           <Card>
             <CardHeader><CardTitle>{t("prevention.guideTitle")}</CardTitle><CardDescription>{t("prevention.guideDesc")}</CardDescription></CardHeader>
             <CardContent>
-              <ol className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              <ol className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
                 {INSPECTION_STEPS.map((s, i) => (
                   <li key={s.title.en} className="relative rounded-xl border p-4">
                     <span className="flex size-8 items-center justify-center rounded-full bg-primary text-sm font-bold text-white">{num(i + 1)}</span>
@@ -156,7 +156,7 @@ export default function PreventionPage() {
         </TabsContent>
 
         <TabsContent value="resources">
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
             {RESOURCES.map((r) => (
               <a key={r.url} href={r.url} target="_blank" rel="noreferrer" className="group">
                 <Card className="h-full p-5 transition-colors group-hover:border-primary/40">

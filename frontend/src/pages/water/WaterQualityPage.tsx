@@ -33,14 +33,14 @@ export default function WaterQualityPage() {
           </Notice>
 
           <Card className="p-4">
-            <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_200px]">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_200px]">
               <Select ariaLabel="Device" value={selectedId} onValueChange={setDeviceId}
                 options={data.devices.map((d) => ({ value: d.device_id, label: `${d.device_name} · ${d.area}` }))} />
               <Select ariaLabel="Range" value={hours} onValueChange={setHours} options={RANGES} />
             </div>
           </Card>
 
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
             {data.devices.map((d) => (
               <button key={d.device_id} onClick={() => setDeviceId(d.device_id)}
                 className={cn("cursor-pointer rounded-lg border bg-card p-3 text-left transition-colors hover:border-primary/40", d.device_id === selectedId && "border-primary ring-2 ring-primary/20")}>
@@ -59,7 +59,7 @@ export default function WaterQualityPage() {
 
           {device && (
             <>
-              <div className="grid gap-6 xl:grid-cols-2">
+              <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
                 <Card>
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2"><FlaskConical className="size-4 text-primary" /> Water Quality Summary</CardTitle>
@@ -88,7 +88,7 @@ export default function WaterQualityPage() {
                 </Card>
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 {device.parameters.map((p) => {
                   const Icon = sensorIcon(p.key);
                   return (
@@ -110,7 +110,7 @@ export default function WaterQualityPage() {
                 })}
               </div>
 
-              <div className="grid gap-6 lg:grid-cols-2">
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                 {data.history.map((s, i) => (
                   <Card key={s.key}>
                     <CardHeader><CardTitle>{s.label} ({s.unit})</CardTitle><CardDescription>Min {s.min} · Avg {s.avg} · Max {s.max}</CardDescription></CardHeader>

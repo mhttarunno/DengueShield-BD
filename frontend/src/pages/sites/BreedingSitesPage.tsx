@@ -132,7 +132,7 @@ function SiteDetail({ id, onClose }: { id: string | null; onClose: () => void })
                   ))}
                 </div>
               </div>
-              <div className="grid gap-x-6 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-x-6 sm:grid-cols-2">
                 <div className="divide-y">
                   <KeyValue label={t("sites.kv.sourceType")} value={tx(`categories.${data.category}`, data.category_label)} />
                   <KeyValue label={t("sites.kv.firstDetected")} value={formatDate(data.first_detected, locale)} />
@@ -256,7 +256,7 @@ export default function BreedingSitesPage() {
       )}
 
       <Card className="mb-5 p-4">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-[minmax(0,1.5fr)_repeat(5,minmax(0,1fr))_auto]">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-[minmax(0,1.5fr)_repeat(5,minmax(0,1fr))_auto]">
           <div className="relative sm:col-span-2 xl:col-span-1">
             <Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" />
             <Input className="pl-9" placeholder={t("sites.searchPh")} value={q} onChange={(e) => setQ(e.target.value)} />
@@ -281,7 +281,7 @@ export default function BreedingSitesPage() {
       {error ? <ErrorState error={error} onRetry={refetch} /> : isLoading || !data ? <GridSkeleton className="h-64" /> : data.items.length === 0 ? (
         <EmptyState title={t("sites.emptyTitle")} description={t("sites.emptyDesc")} action={<Button size="sm" onClick={() => setRegisterOpen(true)}><Plus /> {t("sites.register")}</Button>} />
       ) : view === "grid" ? (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {data.items.map((s) => <SiteCard key={s.id} s={s} onOpen={() => setParam("site", s.id)} />)}
         </div>
       ) : (

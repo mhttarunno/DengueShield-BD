@@ -47,7 +47,7 @@ export function Badge({ className, variant, ...p }: ComponentProps<"span"> & Var
 export function Input({ className, ...p }: ComponentProps<"input">) {
   return (
     <input
-      className={cn("flex h-9 w-full rounded-md border border-input bg-card px-3 py-1 text-sm shadow-xs transition-[border-color,box-shadow] duration-150 placeholder:text-muted-foreground hover:border-foreground/25 focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50", className)}
+      className={cn("flex h-9 w-full rounded-md border border-input bg-card px-3 py-1 text-sm shadow-xs pointer-coarse:h-11 pointer-coarse:text-base transition-[border-color,box-shadow] duration-150 placeholder:text-muted-foreground hover:border-foreground/25 focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50", className)}
       {...p}
     />
   );
@@ -55,7 +55,7 @@ export function Input({ className, ...p }: ComponentProps<"input">) {
 export function Textarea({ className, ...p }: ComponentProps<"textarea">) {
   return (
     <textarea
-      className={cn("flex min-h-20 w-full rounded-md border border-input bg-card px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring", className)}
+      className={cn("flex min-h-20 w-full rounded-md border border-input bg-card px-3 py-2 text-sm pointer-coarse:text-base placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring", className)}
       {...p}
     />
   );
@@ -79,7 +79,7 @@ export function Progress({ className, value, indicatorClassName, ...p }: Compone
 export function Switch({ className, ...p }: ComponentProps<typeof SwitchPrimitive.Root>) {
   return (
     <SwitchPrimitive.Root
-      className={cn("peer inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent bg-input transition-colors data-[state=checked]:bg-primary disabled:opacity-50", className)}
+      className={cn("peer touch-hit inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent bg-input transition-colors data-[state=checked]:bg-primary disabled:opacity-50", className)}
       {...p}
     >
       <SwitchPrimitive.Thumb className="pointer-events-none block size-4 rounded-full bg-white shadow transition-transform data-[state=checked]:translate-x-4" />
@@ -89,7 +89,7 @@ export function Switch({ className, ...p }: ComponentProps<typeof SwitchPrimitiv
 export function Checkbox({ className, ...p }: ComponentProps<typeof CheckboxPrimitive.Root>) {
   return (
     <CheckboxPrimitive.Root
-      className={cn("peer size-5 shrink-0 cursor-pointer rounded-[5px] border border-input bg-card data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-white", className)}
+      className={cn("peer touch-hit size-5 shrink-0 cursor-pointer rounded-[5px] border border-input bg-card data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-white", className)}
       {...p}
     >
       <CheckboxPrimitive.Indicator className="flex items-center justify-center">

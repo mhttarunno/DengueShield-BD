@@ -60,11 +60,11 @@ function MessageBubble({ m, animate, onAnimated }: { m: ChatMessage; animate: bo
   const content = m.id === "welcome" ? t("assistant.welcome") : m.content;
   return (
     <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className={cn("flex gap-3", mine && "flex-row-reverse")}>
-      <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-full", mine ? "bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200" : "bg-gradient-to-br from-[#146C43] to-[#10B981] text-white")}>
+      <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-full", mine ? "bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200" : "bg-brand text-white")}>
         {mine ? <User className="size-4" /> : <Bot className="size-4" />}
       </span>
       <div className={cn("max-w-[85%] space-y-2 md:max-w-[75%]", mine && "items-end text-right")}>
-        <div className={cn("rounded-2xl px-4 py-2.5 text-left", mine ? "rounded-tr-sm bg-primary text-primary-foreground" : "rounded-tl-sm border bg-card", m.error && "border-red-300 bg-red-50 dark:bg-red-950")}>
+        <div className={cn("rounded-2xl px-4 py-2.5 text-left", mine ? "rounded-tr-sm bg-brand text-primary-foreground shadow-[0_4px_14px_-8px_rgba(15,81,50,0.6)]" : "rounded-tl-sm border bg-card", m.error && "border-red-300 bg-red-50 dark:bg-red-950")}>
           {mine ? <p className="whitespace-pre-wrap text-sm">{content}</p> : animate ? <TypewriterMarkdown text={content} onDone={onAnimated} /> : <Markdown text={content} />}
         </div>
         {!mine && !animate && m.disclaimer && (
@@ -77,7 +77,7 @@ function MessageBubble({ m, animate, onAnimated }: { m: ChatMessage; animate: bo
             <p className="mb-1 font-medium text-muted-foreground">{t("assistant.sources")}</p>
             <div className="flex flex-wrap gap-1.5">
               {m.sources.map((s) => (
-                <a key={s.url} href={s.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-full border bg-card px-2 py-0.5 hover:bg-muted">
+                <a key={s.url} href={s.url} target="_blank" rel="noreferrer" className="touch-hit inline-flex items-center gap-1 rounded-full border bg-card px-2 py-0.5 hover:bg-muted">
                   {s.title} <ExternalLink className="size-3" />
                 </a>
               ))}
@@ -174,7 +174,7 @@ export default function AssistantPage() {
         description={t("assistant.description")}
         actions={<><Button variant="outline" onClick={newChat}><Plus /> {t("assistant.newChat")}</Button><Button variant="ghost" onClick={() => setConfirmClear(true)} disabled={convos.length === 0}><Trash2 /> {t("assistant.clear")}</Button></>}
       />
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
         <Card className="flex h-[calc(100vh-13rem)] min-h-[520px] flex-col">
           <div ref={scrollRef} className="flex-1 space-y-5 overflow-y-auto p-4 md:p-6 scroll-thin">
             {messages.map((m) => (
@@ -182,7 +182,7 @@ export default function AssistantPage() {
             ))}
             {pending && (
               <div className="flex gap-3">
-                <span className="flex size-8 items-center justify-center rounded-full bg-gradient-to-br from-[#146C43] to-[#10B981] text-white"><Bot className="size-4" /></span>
+                <span className="flex size-8 items-center justify-center rounded-full bg-brand text-white"><Bot className="size-4" /></span>
                 <div className="rounded-2xl rounded-tl-sm border bg-card px-3"><TypingDots /></div>
               </div>
             )}
@@ -192,7 +192,7 @@ export default function AssistantPage() {
               {!pending && (
                 <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mb-3 flex gap-2 overflow-x-auto pb-1 scroll-thin">
                   {chips.map((s) => (
-                    <button key={s} onClick={() => send(s)} className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border bg-background px-3 py-1 text-xs hover:border-primary/40 hover:bg-accent">
+                    <button key={s} onClick={() => send(s)} className="touch-hit inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border bg-background px-3 py-1 text-xs pointer-coarse:py-2 hover:border-primary/40 hover:bg-accent">
                       <Sparkles className="size-3 text-primary" /> {s}
                     </button>
                   ))}

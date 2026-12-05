@@ -148,7 +148,7 @@ export default function AnalyzerPage() {
         title="AI Image Analyzer"
         description="Upload a photo of standing water, larvae, a mosquito or a container. The interface is ready for real computer-vision models (YOLO, CNN, EfficientNet); for now results are simulated."
       />
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <Card>
           <CardHeader><CardTitle>1. Choose an image</CardTitle><CardDescription>JPG, JPEG, PNG or WEBP · up to {MAX_MB} MB</CardDescription></CardHeader>
           <CardContent>
@@ -209,7 +209,7 @@ export default function AnalyzerPage() {
         <div className="space-y-6">
           <Card>
             <CardHeader><CardTitle>2. Select analysis type</CardTitle></CardHeader>
-            <CardContent className="grid gap-2" role="radiogroup" aria-label="Analysis type">
+            <CardContent className="grid grid-cols-1 gap-2" role="radiogroup" aria-label="Analysis type">
               {TYPES.map((t) => (
                 <button key={t.key} role="radio" aria-checked={type === t.key} disabled={busy} onClick={() => setType(t.key)}
                   className={cn("flex cursor-pointer items-center gap-3 rounded-lg border p-3 text-left transition-colors disabled:opacity-60",

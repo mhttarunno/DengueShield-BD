@@ -16,7 +16,7 @@ function Slider({ label, value, min, max, step = 1, unit, onChange }: { label: s
   return (
     <div>
       <div className="flex justify-between text-sm"><Label>{label}</Label><span className="tabular-nums text-muted-foreground">{value} {unit}</span></div>
-      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} className="mt-1.5 w-full accent-[#146C43]" aria-label={label} />
+      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} className="mt-1.5 w-full cursor-pointer accent-[#146C43] pointer-coarse:h-11" aria-label={label} />
     </div>
   );
 }
@@ -42,9 +42,9 @@ export function RiskCalculator() {
           Adjust site conditions to see how the transparent placeholder score responds. Weights: {model?.map((f) => `${f.label} ${f.weight}`).join(" · ")}.
         </CardDescription>
       </CardHeader>
-      <CardContent className="grid gap-8 lg:grid-cols-2">
+      <CardContent className="grid grid-cols-1 gap-8 lg:grid-cols-2">
         <div className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label>Container / source type</Label>
               <Select ariaLabel="Container" value={input.container} onValueChange={(v) => set("container", v)} options={(cats ?? []).map((c) => ({ value: c.key, label: c.label }))} />

@@ -22,7 +22,7 @@ function DeviceCard({ d, onEdit, onRemove }: { d: Device; onEdit: () => void; on
     <Card className="flex flex-col p-4">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <Link to={`/devices/${d.id}`} className="block font-medium [overflow-wrap:anywhere] hover:text-primary">{d.name}</Link>
+          <Link to={`/devices/${d.id}`} className="touch-hit block font-medium [overflow-wrap:anywhere] hover:text-primary">{d.name}</Link>
           <p className="text-xs text-muted-foreground">{d.id} · {d.type_label.split(" (")[0]}</p>
         </div>
         <DropdownMenu>
@@ -83,17 +83,17 @@ export default function DevicesPage() {
         actions={<Button onClick={() => { setEditing(null); setFormOpen(true); }}><Plus /> Add demo device</Button>}
       />
       {data && (
-        <div className="mb-5 grid grid-cols-3 gap-3">
+        <div className="mb-5 grid grid-cols-3 gap-2 sm:gap-3">
           {([["online", "Online", "text-emerald-600"], ["maintenance", "Maintenance", "text-amber-600"], ["offline", "Offline", "text-red-600"]] as const).map(([k, label, cls]) => (
-            <button key={k} onClick={() => setStatus(status === k ? "all" : k)} className={`cursor-pointer rounded-lg border bg-card p-3 text-left hover:bg-muted/50 ${status === k ? "ring-2 ring-primary/30" : ""}`}>
-              <p className="text-xs text-muted-foreground">{label}</p>
-              <p className={`text-2xl font-semibold ${cls}`}>{data[k]}</p>
+            <button key={k} onClick={() => setStatus(status === k ? "all" : k)} className={`min-w-0 cursor-pointer rounded-lg border bg-card p-2.5 text-left hover:bg-muted/50 sm:p-3 ${status === k ? "ring-2 ring-primary/30" : ""}`}>
+              <p className="text-[11px] text-muted-foreground sm:text-xs">{label}</p>
+              <p className={`text-fluid-stat font-semibold tabular-nums ${cls}`}>{data[k]}</p>
             </button>
           ))}
         </div>
       )}
       <Card className="mb-5 p-4">
-        <div className="grid gap-3 md:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
           <div className="relative">
             <Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" />
             <Input className="pl-9" placeholder="Search device ID, name…" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -106,7 +106,7 @@ export default function DevicesPage() {
       {error ? <ErrorState error={error} onRetry={refetch} /> : isLoading || !data ? <GridSkeleton className="h-64" /> : data.items.length === 0 ? (
         <EmptyState title="No devices found" description="Adjust the filters or add a demo device." />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {data.items.map((d) => <DeviceCard key={d.id} d={d} onEdit={() => { setEditing(d); setFormOpen(true); }} onRemove={() => setRemoving(d)} />)}
         </div>
       )}

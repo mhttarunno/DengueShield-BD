@@ -204,7 +204,7 @@ export function ReportForm({ onSubmitted }: { onSubmitted: (r: CitizenReportResp
               onDragOver={(ev) => { ev.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={onDrop}
               className={cn("flex flex-col items-center gap-3 rounded-xl border-2 border-dashed p-5 text-center transition-colors", dragging ? "border-primary bg-accent/60" : "border-border")}>
               <span className="hidden text-sm text-muted-foreground sm:block">{t("citizen.photo.drop")} · {t("citizen.photo.or")}</span>
-              <div className="grid w-full gap-2 sm:w-auto sm:grid-cols-2">
+              <div className="grid grid-cols-1 w-full gap-2 sm:w-auto sm:grid-cols-2">
                 <Button type="button" onClick={() => cameraRef.current?.click()} className="h-11"><Camera /> {t("citizen.photo.camera")}</Button>
                 <Button type="button" variant="outline" onClick={() => galleryRef.current?.click()} className="h-11"><ImagePlus /> {t("citizen.photo.browse")}</Button>
               </div>
@@ -267,7 +267,7 @@ export function ReportForm({ onSubmitted }: { onSubmitted: (r: CitizenReportResp
             )} />
             <FieldError message={e.location_id?.message} />
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <Label htmlFor="cr-area" className="mb-1.5 block">
                 {t("citizen.location.area")} {gps.state !== "ok" && <span className="font-normal text-muted-foreground">({t("common.optional")})</span>}
@@ -292,7 +292,7 @@ export function ReportForm({ onSubmitted }: { onSubmitted: (r: CitizenReportResp
             <Textarea id="cr-desc" rows={3} placeholder={t("citizen.details.descriptionPh")} {...form.register("description")} aria-invalid={!!e.description} />
             <FieldError message={e.description?.message} />
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <Label htmlFor="cr-name" className="mb-1.5 block">{t("citizen.details.name")}</Label>
               <Input id="cr-name" className="h-11" autoComplete="name" {...form.register("reporter_name")} aria-invalid={!!e.reporter_name} />

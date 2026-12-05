@@ -54,7 +54,7 @@ export function DeviceFormDialog({ open, onOpenChange, device }: { open: boolean
           <DialogTitle>{editing ? `Edit ${device!.id}` : "Add a demo device"}</DialogTitle>
           <DialogDescription>{editing ? "Update device information (demo store only)." : "Creates a simulated device that immediately starts producing demo readings."}</DialogDescription>
         </DialogHeader>
-        <form onSubmit={submit} className="grid gap-4 overflow-y-auto p-5">
+        <form onSubmit={submit} className="grid grid-cols-1 gap-4 overflow-y-auto p-5">
           <div className="space-y-1.5">
             <Label htmlFor="dname">Device name</Label>
             <Input id="dname" placeholder="e.g. Mirpur School Rooftop Node" {...form.register("name")} />
@@ -75,7 +75,7 @@ export function DeviceFormDialog({ open, onOpenChange, device }: { open: boolean
             )} />
             {e.location_id && <p className="text-xs text-red-600">{e.location_id.message}</p>}
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label>Camera status</Label>
               <Controller control={form.control} name="camera_status" render={({ field }) => (
