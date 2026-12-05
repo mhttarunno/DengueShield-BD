@@ -138,7 +138,11 @@ export interface CitizenReportStatus {
   category_label_bn: string; location_name: string; area: string; stage: TrackingStage; steps: TrackingStep[];
   verification_status: VerificationStatus; site_status: SiteStatus; ai_status: AIStatus; risk_level: RiskLevel; latest_update: string | null;
 }
-export interface InspectionEntry { timestamp: string; action: string; note: string | null; by: string }
+export interface InspectionRecord {
+  outcome: InspectionOutcome; containers_checked: number; containers_positive: number;
+  premises_checked: number | null; premises_positive: number | null; photo_url: string | null;
+}
+export interface InspectionEntry { timestamp: string; action: string; note: string | null; by: string; inspection?: InspectionRecord | null }
 export interface BreedingSiteDetail extends BreedingSite { history: InspectionEntry[]; water_quality_summary: string }
 export interface SiteListResponse { items: BreedingSite[]; total: number; by_status: Record<string, number>; by_risk: Record<RiskLevel, number> }
 export interface SiteCreateInput {
@@ -215,4 +219,57 @@ export interface ReportFilters { type: string; start?: string; end?: string; are
 export interface HealthResponse {
   status: string; app: string; version: string; environment: string; time: string; simulated: boolean;
   providers: Record<string, string>;
+}
+
+/* ---------------- Field operations ---------------- */
+export type InspectionOutcome = "source_removed" | "larvae_treated" | "no_breeding_found" | "needs_follow_up";
+export interface Team { id: string; name: string; area: string; officers: string[]; locations: { id: string; name: string }[] }
+export interface Assignment { team_id: string; team_name: string; assignee: string | null; assigned_at: string; due_at: string; sla_hours: number; auto: boolean }
+export interface QueueItem {
+  site_id: string; name: string; location_id: string; location_name: string; area: string; category: string; category_label: string;
+  status: SiteStatus; source: string; verification_status: string; risk: RiskAssessment; larvae_detected: boolean; reported_at: string;
+  tracking_id: string | null; assignment: Assignment; hours_left: number; overdue: boolean;
+}
+export interface QueueResponse {
+  items: QueueItem[]; total: number; counts: { open: number; overdue: number; due_24h: number; citizen: number };
+  by_team: { team_id: string; team_name: string; open: number; overdue: number }[];
+  sla_policy: { risk_level: RiskLevel; hours: number }[]; follow_up_hours: number; citizen_max_hours: number;
+}
+export interface InspectionInput {
+  outcome: InspectionOutcome; containers_checked: number; containers_positive: number;
+  premises_checked?: number | null; premises_positive?: number | null; note?: string; officer?: string; photo?: File | null;
+}
+export interface PerformanceMetrics {
+  reports: number; citizen_reports: number; responded: number; cleared: number; open: number; overdue: number;
+  median_response_hours: number | null; median_clear_hours: number | null; within_sla_pct: number | null; photo_proof_pct: number | null;
+  containers_checked: number; container_index: number | null; house_index: number | null; breteau_index: number | null;
+}
+export interface LocationPerformance {
+  location_id: string; location_name: string; area: string; zone: string; team_id: string; team_name: string; is_pilot: boolean; metrics: PerformanceMetrics;
+}
+export interface WeeklyPerformance {
+  week_start: string; reports: number; all_median_response_hours: number | null; all_within_sla_pct: number | null;
+  pilot_median_response_hours: number | null; pilot_within_sla_pct: number | null;
+}
+export interface PerformanceResponse {
+  generated_at: string; period_days: number; simulated: boolean; overall: PerformanceMetrics;
+  pilot: { location_id: string; location_name: string; area: string; team_name: string; metrics: PerformanceMetrics; rest: PerformanceMetrics } | null;
+  by_location: LocationPerformance[]; weekly: WeeklyPerformance[]; sla_policy: { risk_level: RiskLevel; hours: number }[]; notes: string[];
+}
+
+/* ---------------- Open data ---------------- */
+export type OpenDataset = "rainfall" | "cases";
+export interface ImportInfo { filename: string; imported_at: string; rows: number; areas: string[]; from: string; to: string }
+export interface OpenDataSource {
+  key: OpenDataset; label: string; unit: string; publisher: string; url: string; how: string;
+  status: "simulated" | "imported"; rows: number; areas: string[]; last_import: ImportInfo | null;
+}
+export interface OpenDataSeries {
+  area: string; days: number;
+  daily: { date: string; rainfall_mm: number | null; cases: number | null; rainfall_imported: boolean; cases_imported: boolean }[];
+  weekly: { week_end: string; rainfall_mm: number | null; cases: number | null }[];
+  lag_analysis: { lag_weeks: number; correlation: number | null; weeks_used: number }[];
+  best_lag: { lag_weeks: number; correlation: number | null; weeks_used: number } | null;
+  summary: { rainfall_last_14d_mm: number | null; cases_last_7d: number | null; cases_prev_7d: number | null; cases_change_pct: number | null };
+  data_status: "simulated" | "mixed" | "imported"; notes: string[]; areas: string[];
 }

@@ -19,6 +19,9 @@ DengueShield BD shows how IoT sensors, computer vision and a public-health knowl
 | **Image Analysis** | Drag-and-drop upload with type, magic-byte and size validation; larvae, species, container or combined analysis; annotated bounding boxes; PDF report |
 | **Citizen Reporting** | Mobile-first form at `/report-site`: optional photo (camera or gallery), 10 source categories, GPS or manual area, optional contact details kept private. Returns a tracking ID (`CR-10001`…), a simulated AI assessment, a preliminary risk and bilingual advice. Reports can be tracked through Submitted → Under Review → Inspection → Resolved |
 | **Bilingual UI (English / বাংলা)** | Compact `EN \| বাংলা` toggle in the top bar (also in Settings), saved in the browser. Navigation, dashboard, breeding sites, prevention, settings, citizen reporting, the assistant, emergency numbers and notifications are translated, with Bengali digits and the Noto Sans Bengali font |
+| **Field Operations** | Every open site is routed to the field team for its location, with a deadline set by its risk (critical 24 h, high 48 h, moderate 72 h, low 7 days; citizen reports at most 72 h; follow-up 7 days after a visit). Reassign teams or officers, and record inspections with containers and premises checked/positive, an outcome, and proof of clearance (a photo, or a written reason). Inspection results update the site, the citizen's tracking page and the metrics |
+| **Response Performance** | Median time to first visit and to clearance, share visited within deadline, photo-proof rate, and Container / House / Breteau indices, per location and per week. Choose a pilot location to compare it with all others; CSV export for partners |
+| **Open Data** | Daily rainfall (BMD) and reported dengue cases (DGHS) per area, simulated until you import a `date,area,value` CSV. Shows a rain-and-cases chart and a lag analysis (correlation of weekly rainfall with cases 0–8 weeks later) |
 | **Breeding Sites** | Filterable site registry with source badges (Citizen Report, IoT Detected, AI Detected, Manually Registered), risk-factor explanation, inspected/cleaned/resolved/follow-up actions, citizen-report verification (review/verify/close), inspection notes, register a new site |
 | **Geographic Surveillance** | Leaflet/OpenStreetMap map with device and site markers, distinct citizen-report pins and layer, risk zones, filters and a regional summary. `/map?site=ID` opens a site |
 | **Environmental Analytics** | About ten charts (trends, species, sources, risk, locations, monthly seasonality, device activity) plus an interactive risk-score calculator |
@@ -233,6 +236,15 @@ All endpoints are under `/api`. Responses that carry simulated data include `"si
 | PATCH | `/api/breeding-sites/{id}/status` | `{action: inspected\|cleaned\|resolved\|follow_up\|review\|verify\|reject}`. `review`, `verify` and `reject` apply only to citizen reports |
 | POST | `/api/breeding-sites/{id}/notes` | Add an inspection note |
 | GET | `/api/breeding-sites/meta/categories` | Breeding-source categories |
+| GET | `/api/field-ops/teams` | Field teams and the locations they cover |
+| GET | `/api/field-ops/queue` | Open sites with team, officer and deadline (`team_id`, `area`, `due=overdue\|due_24h`) |
+| POST | `/api/field-ops/sites/{id}/assign` | `{team_id, assignee?}` reassigns a site. The deadline is unchanged |
+| POST | `/api/field-ops/sites/{id}/inspections` | Multipart: `outcome` (`source_removed\|larvae_treated\|no_breeding_found\|needs_follow_up`), `containers_checked`, `containers_positive`, optional `premises_checked`/`premises_positive`, `note`, `officer`, `photo`. Clearing outcomes need a photo or a note of 15+ characters (`422` otherwise) |
+| GET | `/api/field-ops/performance` | Response metrics overall, per location, weekly, and pilot vs rest (`days`, `pilot`, `area`) |
+| GET | `/api/field-ops/performance/export` | Same as CSV |
+| GET | `/api/open-data/sources` | Rainfall and case datasets: simulated or imported |
+| GET | `/api/open-data/series` | Daily values, weekly totals and lag analysis (`area`, `days`) |
+| GET / POST / DELETE | `/api/open-data/template/{dataset}`, `/api/open-data/import/{dataset}` | CSV template; import a `date,area,value` CSV (all rows validated first, `422` lists bad rows); remove an import |
 | GET | `/api/water-quality` | Water-quality index and breeding suitability (`device_id`, `hours`) |
 | GET | `/api/analytics/overview` | Analytics datasets (`days`, `area`) |
 | GET | `/api/analytics/risk-model` | Placeholder risk-model factors |
@@ -283,7 +295,10 @@ How a report is handled:
 4. **LLM + RAG assistant** grounded in vetted guidance, with Bangla language support.
 5. **Persistence and auth:** PostgreSQL/PostGIS, role-based access for field officers, city corporations and health officials.
 6. **Field mobile app** for inspections with offline sync, plus SMS/push alerts.
-7. **Open data integration:** BMD weather and DGHS dengue case dashboards.
+7. **Open data feeds:** CSV import of BMD rainfall and DGHS cases is in place; automate it if either agency publishes a stable feed.
+8. **One-ward pilot** with a city corporation or upazila health office. See [docs/pilot-plan.md](docs/pilot-plan.md).
+
+The priority is citizen reporting plus the field workflow (Field Operations and Response Performance). Sensors and computer vision are supporting layers, not the core.
 
 ## License
 

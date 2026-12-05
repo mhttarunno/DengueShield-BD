@@ -1,5 +1,5 @@
 import {
-  Activity, BarChart3, Bell, BookOpen, Bot, Cpu, Droplets, FileText, ImageUp, LayoutDashboard, MapPinned, Megaphone, ScanSearch, Settings, Target,
+  Activity, BarChart3, Bell, BookOpen, Bot, ClipboardList, CloudRain, Cpu, Droplets, FileText, Gauge, ImageUp, LayoutDashboard, MapPinned, Megaphone, ScanSearch, Settings, Target,
   type LucideIcon,
 } from "lucide-react";
 import type { Dictionary, TKey } from "@/lib/i18n";
@@ -12,25 +12,11 @@ export interface NavGroup { key: GroupKey; items: NavItem[] }
 
 export const NAV: NavGroup[] = [
   { key: "overview", items: [{ to: "/", key: "overview", icon: LayoutDashboard }] },
-  {
-    key: "monitoring",
-    items: [
-      { to: "/monitoring", key: "monitoring", icon: Activity },
-      { to: "/water-quality", key: "water", icon: Droplets },
-      { to: "/devices", key: "devices", icon: Cpu },
-    ],
-  },
-  {
-    key: "ai",
-    items: [
-      { to: "/detection", key: "detection", icon: ScanSearch },
-      { to: "/analyzer", key: "analyzer", icon: ImageUp },
-      { to: "/assistant", key: "assistant", icon: Bot },
-    ],
-  },
+  // Field work and citizen reporting come first: finding and clearing sites is the core job.
   {
     key: "field",
     items: [
+      { to: "/field-ops", key: "fieldOps", icon: ClipboardList },
       { to: "/breeding-sites", key: "sites", icon: Target },
       { to: "/map", key: "map", icon: MapPinned },
       { to: "/alerts", key: "alerts", icon: Bell },
@@ -46,8 +32,26 @@ export const NAV: NavGroup[] = [
   {
     key: "insights",
     items: [
+      { to: "/performance", key: "performance", icon: Gauge },
+      { to: "/open-data", key: "openData", icon: CloudRain },
       { to: "/analytics", key: "analytics", icon: BarChart3 },
       { to: "/reports", key: "reports", icon: FileText },
+    ],
+  },
+  {
+    key: "monitoring",
+    items: [
+      { to: "/monitoring", key: "monitoring", icon: Activity },
+      { to: "/water-quality", key: "water", icon: Droplets },
+      { to: "/devices", key: "devices", icon: Cpu },
+    ],
+  },
+  {
+    key: "ai",
+    items: [
+      { to: "/detection", key: "detection", icon: ScanSearch },
+      { to: "/analyzer", key: "analyzer", icon: ImageUp },
+      { to: "/assistant", key: "assistant", icon: Bot },
     ],
   },
   { key: "system", items: [{ to: "/settings", key: "settings", icon: Settings }] },

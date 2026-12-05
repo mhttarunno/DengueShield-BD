@@ -6,7 +6,7 @@ import { errorMessage } from "@/lib/api";
 import { translateNow } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n";
 import { api } from "@/services/api";
-import type { CitizenReportInput, DeviceInput, DeviceUpdateInput, ReportFilters, RiskScoreInput, SiteAction, SiteCreateInput } from "@/types";
+import type { CitizenReportInput, DeviceInput, InspectionInput, OpenDataset, DeviceUpdateInput, ReportFilters, RiskScoreInput, SiteAction, SiteCreateInput } from "@/types";
 
 type P = Record<string, string | number | boolean | undefined | null>;
 
@@ -200,4 +200,72 @@ export function useCitizenReport() {
       }
     },
   });
+}
+
+/* ---------------- Field operations & open data ---------------- */
+
+export const useTeams = () => useQuery({ queryKey: ["teams"], queryFn: api.teams, staleTime: Infinity });
+
+export function useFieldQueue(params?: P) {
+  const interval = useLiveInterval(4);
+  return useQuery({ queryKey: ["field-queue", params], queryFn: () => api.fieldQueue(params), refetchInterval: interval, placeholderData: keepPreviousData });
+}
+
+export const usePerformance = (params?: P) =>
+  useQuery({ queryKey: ["performance", params], queryFn: () => api.performance(params), placeholderData: keepPreviousData });
+
+/** Assign sites and record inspections; refreshes the queue, sites, map, alerts, citizen tracking and metrics. */
+export function useFieldOpsMutations() {
+  const qc = useQueryClient();
+  const { t } = useTranslation();
+  const refresh = (id: string) => {
+    for (const key of ["field-queue", "sites", "dashboard", "citizen-report", "performance", "alerts"]) qc.invalidateQueries({ queryKey: [key] });
+    qc.invalidateQueries({ queryKey: ["site", id] });
+  };
+  const assign = useMutation({
+    mutationFn: ({ id, teamId, assignee }: { id: string; teamId: string; assignee?: string }) => api.assignSite(id, teamId, assignee),
+    onSuccess: (s) => {
+      toast.success(t("ops.assigned", { id: s.id }));
+      refresh(s.id);
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+  const inspect = useMutation({
+    mutationFn: ({ id, input }: { id: string; input: InspectionInput }) => api.recordInspection(id, input),
+    onSuccess: (s) => {
+      toast.success(t("ops.inspectionSaved", { id: s.id }));
+      refresh(s.id);
+    },
+  });
+  return { assign, inspect };
+}
+
+export const useOpenDataSources = () => useQuery({ queryKey: ["open-data-sources"], queryFn: api.openDataSources });
+export const useOpenDataSeries = (params?: P) =>
+  useQuery({ queryKey: ["open-data-series", params], queryFn: () => api.openDataSeries(params), placeholderData: keepPreviousData });
+
+export function useOpenDataMutations() {
+  const qc = useQueryClient();
+  const { t } = useTranslation();
+  const refresh = () => {
+    qc.invalidateQueries({ queryKey: ["open-data-sources"] });
+    qc.invalidateQueries({ queryKey: ["open-data-series"] });
+  };
+  const importFile = useMutation({
+    mutationFn: ({ dataset, file }: { dataset: OpenDataset; file: File }) => api.importOpenData(dataset, file),
+    onSuccess: (r) => {
+      toast.success(t("openData.importedRows", { rows: r.rows }));
+      refresh();
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+  const clear = useMutation({
+    mutationFn: (dataset: OpenDataset) => api.clearOpenData(dataset),
+    onSuccess: () => {
+      toast.success(t("openData.cleared"));
+      refresh();
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+  return { importFile, clear };
 }

@@ -11,6 +11,7 @@ from app.api.routes.core import dashboard_router, devices_router, monitoring_rou
 from app.api.routes.detection import detection_router, uploads_router
 from app.api.routes.field import alerts_router, analytics_router, sites_router, water_router
 from app.api.routes.insights import assistant_router, reports_router
+from app.api.routes.operations import field_ops_router, open_data_router
 from app.config import get_settings
 from app.services.store import get_store
 from app.utils.helpers import utcnow
@@ -53,6 +54,7 @@ def health():
             "sensors": settings.sensor_source,
             "vision": settings.vision_provider,
             "assistant": settings.assistant_provider,
+            "open_data": "simulated until a CSV is imported",
             "database": "in-memory demo store",
             "auth": "not implemented",
         },
@@ -68,7 +70,8 @@ def reset_demo():
 
 
 for r in (dashboard_router, devices_router, monitoring_router, detection_router, uploads_router,
-          sites_router, water_router, analytics_router, alerts_router, assistant_router, reports_router):
+          sites_router, water_router, analytics_router, alerts_router, assistant_router, reports_router,
+          field_ops_router, open_data_router):
     api.include_router(r)
 
 app.include_router(api)

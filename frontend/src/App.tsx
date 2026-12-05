@@ -17,6 +17,9 @@ const Prevention = lazy(() => import("@/pages/prevention/PreventionPage"));
 const Reports = lazy(() => import("@/pages/reports/ReportsPage"));
 const Devices = lazy(() => import("@/pages/devices/DevicesPage"));
 const DeviceDetail = lazy(() => import("@/pages/devices/DeviceDetailPage"));
+const FieldOps = lazy(() => import("@/pages/field-ops/FieldOpsPage"));
+const Performance = lazy(() => import("@/pages/performance/PerformancePage"));
+const OpenData = lazy(() => import("@/pages/open-data/OpenDataPage"));
 const SettingsPage = lazy(() => import("@/pages/settings/SettingsPage"));
 const NotFound = lazy(() => import("@/pages/NotFoundPage"));
 const Login = lazy(() => import("@/pages/auth/LoginPage"));
@@ -34,6 +37,9 @@ export default function App() {
         <Route path="water-quality" element={<WaterQuality />} />
         <Route path="detection" element={<Detection />} />
         <Route path="analyzer" element={<Analyzer />} />
+        <Route path="field-ops" element={<FieldOps />} />
+        <Route path="performance" element={<Performance />} />
+        <Route path="open-data" element={<OpenData />} />
         <Route path="breeding-sites" element={<BreedingSites />} />
         <Route path="map" element={<MapPage />} />
         <Route path="analytics" element={<Analytics />} />

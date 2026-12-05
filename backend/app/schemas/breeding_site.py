@@ -48,11 +48,23 @@ class SiteConditions(BaseModel):
     indoor: bool
 
 
+class InspectionRecord(BaseModel):
+    """Structured findings of a field inspection (recorded through Field Operations)."""
+
+    outcome: str
+    containers_checked: int
+    containers_positive: int
+    premises_checked: int | None = None
+    premises_positive: int | None = None
+    photo_url: str | None = None
+
+
 class InspectionEntry(BaseModel):
     timestamp: datetime
     action: str
     note: str | None = None
     by: str = "Demo Inspector"
+    inspection: InspectionRecord | None = None
 
 
 class BreedingSite(BaseModel):

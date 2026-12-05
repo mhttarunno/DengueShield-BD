@@ -5,6 +5,7 @@ import { useCallback, useMemo } from "react";
 import { useSettings } from "@/context/settings";
 
 import type { Language } from "@/context/settings";
+import { opsBn, opsEn } from "./i18n-ops";
 import { pagesBn, pagesEn } from "./i18n-pages";
 
 export type { Language };
@@ -53,11 +54,14 @@ const en = {
       detection: { label: "AI Detection", desc: "Larvae, species and container detection" },
       analyzer: { label: "Image Analysis", desc: "Upload an image for AI analysis" },
       assistant: { label: "AI Health Assistant", desc: "Ask DengueShield AI about dengue" },
+      fieldOps: { label: "Field Operations", desc: "Assign sites, deadlines and inspections" },
       sites: { label: "Breeding Sites", desc: "Manage breeding-site records" },
       map: { label: "Geographic Surveillance", desc: "Interactive risk map of Bangladesh" },
       alerts: { label: "Alerts & Notifications", desc: "Notification center" },
       reportSite: { label: "Report a Breeding Site", desc: "Citizens report and track breeding sites" },
       prevention: { label: "Prevention & Awareness", desc: "Education and checklists" },
+      performance: { label: "Response Performance", desc: "Time to visit and clear sites; pilot comparison" },
+      openData: { label: "Open Data", desc: "Rainfall and dengue cases (BMD / DGHS)" },
       analytics: { label: "Environmental Analytics", desc: "Trends and risk assessment" },
       reports: { label: "Reports & History", desc: "Historical records and exports" },
       settings: { label: "Settings", desc: "Preferences and integrations" },
@@ -603,6 +607,7 @@ const en = {
     },
   },
   ...pagesEn,
+  ...opsEn,
 };
 
 type Widen<T> = { [K in keyof T]: T[K] extends string ? string : Widen<T[K]> };
@@ -649,11 +654,14 @@ const bn: DeepPartial<Dictionary> = {
       detection: { label: "এআই শনাক্তকরণ", desc: "লার্ভা, প্রজাতি ও পাত্র শনাক্তকরণ" },
       analyzer: { label: "ছবি বিশ্লেষণ", desc: "এআই বিশ্লেষণের জন্য ছবি আপলোড" },
       assistant: { label: "এআই স্বাস্থ্য সহকারী", desc: "ডেঙ্গু সম্পর্কে DengueShield AI-কে জিজ্ঞেস করুন" },
+      fieldOps: { label: "মাঠ পর্যায়ের কাজ", desc: "স্থান বরাদ্দ, সময়সীমা ও পরিদর্শন" },
       sites: { label: "প্রজননস্থল", desc: "প্রজননস্থলের রেকর্ড ব্যবস্থাপনা" },
       map: { label: "ভৌগোলিক নজরদারি", desc: "বাংলাদেশের ইন্টারঅ্যাক্টিভ ঝুঁকি মানচিত্র" },
       alerts: { label: "সতর্কবার্তা ও বিজ্ঞপ্তি", desc: "বিজ্ঞপ্তি কেন্দ্র" },
       reportSite: { label: "প্রজননস্থল রিপোর্ট করুন", desc: "নাগরিকদের রিপোর্ট ও অগ্রগতি দেখা" },
       prevention: { label: "প্রতিরোধ ও সচেতনতা", desc: "শিক্ষা ও চেকলিস্ট" },
+      performance: { label: "সাড়াদানের কর্মদক্ষতা", desc: "পরিদর্শন ও পরিষ্কারের সময়; পাইলট তুলনা" },
+      openData: { label: "উন্মুক্ত তথ্য", desc: "বৃষ্টিপাত ও ডেঙ্গু রোগী (BMD / DGHS)" },
       analytics: { label: "পরিবেশগত বিশ্লেষণ", desc: "প্রবণতা ও ঝুঁকি মূল্যায়ন" },
       reports: { label: "রিপোর্ট ও ইতিহাস", desc: "ঐতিহাসিক রেকর্ড ও এক্সপোর্ট" },
       settings: { label: "সেটিংস", desc: "পছন্দ ও ইন্টিগ্রেশন" },
@@ -1197,6 +1205,7 @@ const bn: DeepPartial<Dictionary> = {
     },
   },
   ...pagesBn,
+  ...opsBn,
 };
 
 const DICTS: Record<Language, DeepPartial<Dictionary>> = { en, bn };

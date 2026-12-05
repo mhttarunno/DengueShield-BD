@@ -4,7 +4,7 @@ import type {
   Alert, AlertListResponse, AnalysisResult, AnalysisType, AnalyticsOverview, BreedingSiteDetail, ChatResponse, CitizenReportInput,
   CitizenReportResponse, CitizenReportStatus,
   DashboardSummary, Device, DeviceDetail, DeviceInput, DeviceListResponse, DeviceUpdateInput, DetectionRecord,
-  HealthResponse, HistoryResponse, LiveMonitoringResponse, LocationsMeta, ReportFilters, ReportResponse, ReportType,
+  HealthResponse, HistoryResponse, ImportInfo, InspectionInput, OpenDataSeries, OpenDataSource, OpenDataset, PerformanceResponse, QueueResponse, Team, LiveMonitoringResponse, LocationsMeta, ReportFilters, ReportResponse, ReportType,
   RiskAssessment, RiskFactorDefinition, RiskScoreInput, SensorDefinition, SiteAction, SiteCreateInput, SiteListResponse, SpeciesInfo,
   UploadResponse, WaterQualityResponse,
 } from "@/types";
@@ -78,6 +78,34 @@ export const api = {
   chat: (message: string, history: { role: string; content: string }[], language: "en" | "bn" = "en") =>
     http.post<ChatResponse>("/assistant/chat", { message, history, language }).then((r) => r.data),
   suggestions: (language: "en" | "bn" = "en") => get<string[]>("/assistant/suggestions", { language }),
+
+  teams: () => get<Team[]>("/field-ops/teams"),
+  fieldQueue: (p?: Params) => get<QueueResponse>("/field-ops/queue", p),
+  assignSite: (id: string, team_id: string, assignee?: string) =>
+    http.post<BreedingSiteDetail>(`/field-ops/sites/${id}/assign`, { team_id, assignee: assignee || null }).then((r) => r.data),
+  recordInspection: (id: string, input: InspectionInput) => {
+    const form = new FormData();
+    const { photo, ...fields } = input;
+    for (const [k, v] of Object.entries(fields)) {
+      if (v !== undefined && v !== null && v !== "") form.append(k, String(v));
+    }
+    if (photo) form.append("photo", photo);
+    return http.post<BreedingSiteDetail>(`/field-ops/sites/${id}/inspections`, form).then((r) => r.data);
+  },
+  performance: (p?: Params) => get<PerformanceResponse>("/field-ops/performance", p),
+  exportPerformance: (p?: Params) =>
+    http.get<Blob>("/field-ops/performance/export", { params: clean(p), responseType: "blob" }).then((r) => r.data),
+
+  openDataSources: () => get<OpenDataSource[]>("/open-data/sources"),
+  openDataSeries: (p?: Params) => get<OpenDataSeries>("/open-data/series", p),
+  openDataTemplate: (dataset: OpenDataset) =>
+    http.get<Blob>(`/open-data/template/${dataset}`, { responseType: "blob" }).then((r) => r.data),
+  importOpenData: (dataset: OpenDataset, file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    return http.post<ImportInfo>(`/open-data/import/${dataset}`, form).then((r) => r.data);
+  },
+  clearOpenData: (dataset: OpenDataset) => http.delete<{ removed_rows: number }>(`/open-data/import/${dataset}`).then((r) => r.data),
 
   reportTypes: () => get<ReportType[]>("/reports/types"),
   report: (f: ReportFilters) => get<ReportResponse>("/reports", { ...f }),

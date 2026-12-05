@@ -160,6 +160,13 @@ function SiteDetail({ id, onClose }: { id: string | null; onClose: () => void })
                       <span className="absolute -left-[5px] mt-1.5 size-2.5 rounded-full bg-primary" />
                       <p className="font-medium">{titleCase(h.action)} <span className="text-xs font-normal text-muted-foreground">· {formatDateTime(h.timestamp, locale)} · {h.by}</span></p>
                       {h.note && <p className="text-muted-foreground">{h.note}</p>}
+                      {h.inspection && (
+                        <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                          <Badge variant="info">{t(`outcome.${h.inspection.outcome}`)}</Badge>
+                          <span className="text-muted-foreground">{t("ops.containersPositive")}: {num(h.inspection.containers_positive)}/{num(h.inspection.containers_checked)}</span>
+                          {h.inspection.photo_url && <a href={absoluteUrl(h.inspection.photo_url)} target="_blank" rel="noreferrer" className="text-primary hover:underline">{t("ops.photo")}</a>}
+                        </p>
+                      )}
                     </li>
                   ))}
                 </ol>
