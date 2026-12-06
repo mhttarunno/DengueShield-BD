@@ -3,7 +3,7 @@ import { useState } from "react";
 import { HistoryChart } from "@/components/shared/HistoryChart";
 import { RiskBreakdown } from "@/components/shared/RiskBreakdown";
 import { sensorIcon } from "@/components/shared/sensors";
-import { DeviceStatusBadge, ErrorState, GridSkeleton, InfoTip, Notice, PageHeader, ReadingBadge } from "@/components/shared";
+import { DeviceStatusBadge, ErrorState, GridSkeleton, InfoTip, Notice, OriginBadge, PageHeader, ReadingBadge } from "@/components/shared";
 import { Select } from "@/components/ui/overlays";
 import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle, Progress } from "@/components/ui/primitives";
 import { useWaterQuality } from "@/hooks/queries";
@@ -50,7 +50,7 @@ export default function WaterQualityPage() {
                 className={cn("cursor-pointer rounded-lg border bg-card p-3 text-left transition-colors hover:border-primary/40", d.device_id === selectedId && "border-primary ring-2 ring-primary/20")}>
                 <div className="flex items-start justify-between gap-2">
                   <span className="min-w-0 text-sm font-medium [overflow-wrap:anywhere]">{d.device_name}</span>
-                  <DeviceStatusBadge status={d.status} />
+                  <span className="flex shrink-0 flex-col items-end gap-1"><DeviceStatusBadge status={d.status} /><OriginBadge demo={d.demo} /></span>
                 </div>
                 <div className="mt-2 flex items-center justify-between text-xs text-muted-foreground">
                   <span>{t("water.quality")} <b className="text-foreground">{q(d.quality_label)}</b> ({d.quality_index})</span>

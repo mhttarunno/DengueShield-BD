@@ -1,6 +1,6 @@
 /* Reusable presentation components shared across pages. */
 import { animate, motion, useReducedMotion } from "motion/react";
-import { AlertTriangle, ArrowDownRight, ArrowUpRight, Bot, ChevronRight, ClipboardCheck, Cpu, FlaskConical, Inbox, Info, Loader2, Megaphone, Minus, Phone, RefreshCw, UserCheck } from "lucide-react";
+import { AlertTriangle, ArrowDownRight, ArrowUpRight, Bot, ChevronRight, ClipboardCheck, Cpu, FlaskConical, Inbox, Info, Loader2, Megaphone, Minus, Phone, RefreshCw, ShieldCheck, UserCheck } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { NAV, groupLabel, navLabel } from "@/components/layout/nav";
@@ -54,6 +54,25 @@ export function DemoBadge({ label }: { label?: string }) {
     <Tooltip content={t("common.demoTooltip")}>
       <span className="inline-flex cursor-help items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-bold tracking-wider text-amber-800 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-300">
         <FlaskConical className="size-3" /> {label ?? t("common.demoData")}
+      </span>
+    </Tooltip>
+  );
+}
+
+/** Labels one record as Demo (simulated, never saved) or Real (entered in the app and saved). */
+export function OriginBadge({ demo, className }: { demo?: boolean; className?: string }) {
+  const { t } = useTranslation();
+  return (
+    <Tooltip content={t(demo ? "common.originDemoTip" : "common.originRealTip")}>
+      <span className={cn(
+        "inline-flex shrink-0 cursor-help items-center gap-1 rounded-full border px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide",
+        demo
+          ? "border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-300"
+          : "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-300",
+        className,
+      )}>
+        {demo ? <FlaskConical className="size-3" /> : <ShieldCheck className="size-3" />}
+        {t(demo ? "common.originDemo" : "common.originReal")}
       </span>
     </Tooltip>
   );

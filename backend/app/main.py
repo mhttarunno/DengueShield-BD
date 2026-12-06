@@ -19,7 +19,7 @@ from app.api.routes.insights import assistant_router, reports_router
 from app.api.routes.operations import field_ops_router, open_data_router
 from app.auth import require_user
 from app.config import get_settings
-from app.services import persistence, storage
+from app.services import alerts, persistence, storage
 from app.services.store import get_store
 from app.utils.helpers import utcnow
 
@@ -63,8 +63,10 @@ app = FastAPI(
     title=settings.app_name,
     version=settings.app_version,
     description=(
-        "Mock REST API for the DengueShield BD demonstration platform. **All data is simulated.** "
-        "No real IoT devices, machine-learning models or health surveillance data are involved."
+        "REST API for the DengueShield BD platform. Records entered through the app (citizen reports, sites, "
+        "devices, inspections) are real and saved. With DEMO_DATA=true, demo records are shown alongside them: every "
+        "demo record has `\"demo\": true` and is never saved. Sensor readings, image analysis and the assistant are "
+        "still simulated; no real IoT devices or machine-learning models are connected."
     ),
 )
 
@@ -94,6 +96,7 @@ api = APIRouter(prefix="/api", dependencies=[Depends(require_user)])
 @api.get("/health", tags=["System"], summary="Health check and integration status")
 def health():
     store = get_store()
+    alerts.ensure_alerts()  # so the record counts include the demo alerts
     return {
         "status": "ok",
         "app": settings.app_name,
@@ -112,15 +115,15 @@ def health():
             "auth": "supabase" if settings.auth_enabled else "not enabled",
             "demo_data": settings.demo_data,
         },
+        # How many records of each kind are real (saved) and demo (simulated, never saved).
+        "records": store.origin_counts(),
     }
 
 
-@api.post("/demo/reset", tags=["System"], summary="Reset the data store to its starting data (also in the database)")
+@api.post("/demo/reset", tags=["System"], summary="Rebuild the demo records; real records are kept unchanged")
 def reset_demo():
-    store = get_store()
-    store.reset()
-    store.alerts_seeded = False
-    return {"message": "Demo data reset."}
+    get_store().reset_demo()
+    return {"message": "Demo records reset. Real records were not changed."}
 
 
 for r in (dashboard_router, devices_router, monitoring_router, detection_router, uploads_router,

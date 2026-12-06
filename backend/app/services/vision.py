@@ -161,7 +161,8 @@ def run_analysis(upload: dict, analysis_type: str, location_id: str | None,
     store = get_store()
     start = time.perf_counter()
     loc = store.location(location_id) if location_id and location_id in {l["id"] for l in store.locations()} else None
-    context = {"nearby": store.nearby_detection_count(loc["id"]) if loc else 0}
+    site_is_demo = bool(site_id and store.sites.get(site_id, {}).get("demo"))
+    context = {"nearby": store.nearby_detection_count(loc["id"], demo=site_is_demo) if loc else 0}
     analyzer = get_analyzer()
     res = analyzer.analyze(upload["data"], analysis_type, context)
 
@@ -185,7 +186,10 @@ def run_analysis(upload: dict, analysis_type: str, location_id: str | None,
         parts.append(f"{len(objects)} potential container(s) found")
     summary = "Simulated analysis: " + ", ".join(parts) + f". Placeholder risk level: {res['risk']['level']}."
 
-    analysis_id = f"ANL-{len(store.analyses) + 1:04d}"
+    n = len(store.analyses) + 1
+    while f"ANL-{n:04d}" in store.analyses:  # never reuse the ID of a saved analysis
+        n += 1
+    analysis_id = f"ANL-{n:04d}"
     record = {
         "id": analysis_id, "analysis_type": analysis_type, "created_at": utcnow(), "simulated": True,
         "engine": {"provider": analyzer.provider, "version": analyzer.version, "simulated": True,
@@ -197,13 +201,16 @@ def run_analysis(upload: dict, analysis_type: str, location_id: str | None,
         "recommendations": _recommendations(res), "summary": summary,
         "processing_ms": int((time.perf_counter() - start) * 1000) + 850,
     }
+    if site_is_demo:
+        record["demo"] = True  # about a demo site: shown, but not saved
     store.analyses[analysis_id] = record
 
     # Record in detection history so analytics/reports include user uploads.
     if loc:
         sp = res.get("species")
         store.detections.insert(0, {
-            "id": store.next_detection_id(), "timestamp": record["created_at"], "source": source,
+            "id": f"DET-D-{analysis_id}" if site_is_demo else store.next_detection_id(),
+            "demo": site_is_demo, "timestamp": record["created_at"], "source": source,
             "detection_type": "larvae" if larvae else "species" if sp else "container", "device_id": None, "site_id": site_id,
             "location_id": loc["id"], "location_name": loc["name"], "area": loc["area"],
             "larvae_detected": bool(larvae and larvae["detected"]), "larva_count": larvae["count"] if larvae else 0,

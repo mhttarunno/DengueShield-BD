@@ -80,12 +80,12 @@ def _device_view(d: dict) -> dict:
         humidity_pct=readings["humidity"]["value"] if "humidity" in readings else 70,
         rainfall_mm=readings["rainfall"]["value"] if "rainfall" in readings else 0,
         shaded=d["site_context"]["sun_exposure"] != "direct sunlight", covered=d["site_context"]["covered"],
-        nearby_detections=store.nearby_detection_count(d["location_id"]),
+        nearby_detections=store.nearby_detection_count(d["location_id"], demo=bool(d.get("demo"))),
     )
     note = ("Breeding suitability is estimated from stagnation, depth, container, weather and shade - not from water quality. "
             f"Here water quality is '{label.lower()}' while breeding suitability is '{suit['level']}'.")
     return {
-        "device_id": d["id"], "device_name": d["name"], "location_name": loc["name"], "area": loc["area"], "status": d["status"],
+        "device_id": d["id"], "device_name": d["name"], "demo": bool(d.get("demo")), "location_name": loc["name"], "area": loc["area"], "status": d["status"],
         "clarity": clarity, "parameters": params, "summary": summary, "quality_index": qi, "quality_label": label,
         "breeding_suitability": suit, "suitability_note": note,
     }

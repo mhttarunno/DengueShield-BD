@@ -130,11 +130,24 @@ Mock implementations sit behind small interfaces, so real systems can be added l
 | `SensorDataSource` (`services/sensors.py`) | `SimulatedSensorSource`: deterministic, with diurnal, seasonal and multi-day weather cycles | MQTT/HTTP ingestion from ESP32 sensor nodes into a time-series DB |
 | `VisionAnalyzer` (`services/vision.py`) | `MockVisionAnalyzer`: results derived from the image hash | YOLO-based larvae/species/container detector |
 | `AssistantProvider` (`services/assistant.py`) | `MockKnowledgeBaseAssistant`: keyword retrieval plus live context | LLM + RAG over vetted WHO/DGHS guidance |
-| `DemoStore` (`services/store.py`) | In-memory singleton, reset on restart or `POST /api/demo/reset` | PostgreSQL / PostGIS |
+| `DemoStore` (`services/store.py`) | In-memory singleton holding real records (saved when `DATABASE_URL` is set) and demo records (`"demo": true`, never saved, rebuilt on restart or `POST /api/demo/reset`) | PostgreSQL / PostGIS |
 
 ### Placeholder risk score
 
 The score is a weighted sum of 10 factors totalling 100 points: larvae presence 30, species 15, water stagnation 15, container type 10, water accumulation 5, temperature 8, humidity 5, rainfall 5, shade 4, detection history 3. It maps to low (<30), moderate (<55), high (<75) and critical (≥75). The weights are illustrative; they come from no study and must be validated before any real use. `GET /api/analytics/risk-model` returns the full factor table.
+
+## Real and demo records
+
+Every record the API returns carries `"demo": true` or `false`, and the web app labels it **Real** or **Demo**.
+
+- **Real records** are what people enter in the app: citizen reports, registered sites, added devices, inspections and assignments, and the alerts and detections they create. They are saved to the database when `DATABASE_URL` is set.
+- **Demo records** (with `DEMO_DATA=true`) fill every page until real data arrives: demo devices, sites, detection history, alerts and the six-month field-task history. They are rebuilt from the seed on every start and are **never saved**, so they cannot overwrite or delete real data.
+- Demo records keep their own IDs (`DET-D…`, `ALT-D…`; new real sites skip the demo site numbers). If a real record already uses a demo ID, the demo record is left out.
+- Anything about a demo record (an alert, a detection, an inspection) is demo too and is not saved.
+- A real site's risk score counts only real detections. Real sites are never linked to demo devices.
+- `GET /api/health` reports how many records of each kind are real and demo. The Overview page shows the same count.
+
+Still simulated whatever the setting: sensor readings (also for real devices, until hardware is connected), image analysis, the AI assistant, the risk model and open-data figures until a CSV is imported.
 
 ## Getting started
 
@@ -179,7 +192,7 @@ Open <http://localhost:5173>.
 | `npm run typecheck` | frontend | TypeScript check (`tsc -b`) |
 | `npm run build` | frontend | Type-check and build production bundle to `dist/` |
 | `npm run preview` | frontend | Serve the production build |
-| `curl -X POST localhost:8000/api/demo/reset` | anywhere | Restore the starting data (needs a sign-in token when `SUPABASE_URL` is set; also resets the database) |
+| `curl -X POST localhost:8000/api/demo/reset` | anywhere | Rebuild the demo records (needs a sign-in token when `SUPABASE_URL` is set). Real records are not changed |
 
 ### Docker (optional)
 
@@ -199,7 +212,7 @@ The frontend is served at <http://localhost:5173> and the API at <http://localho
 | `MAX_UPLOAD_MB` | `8` | Maximum image upload size |
 | `DEMO_SEED` | `2024` | Seed for deterministic demo data |
 | `ALERT_SIMULATION_INTERVAL` | `75` | Seconds between simulated alerts (`0` disables) |
-| `DEMO_DATA` | `true` | `false` starts empty and shows only real records |
+| `DEMO_DATA` | `true` | `true` shows demo records next to real ones (labelled Demo, never saved); `false` shows only real records |
 | `DATABASE_URL` | – | PostgreSQL URL (Supabase → Connect → Session pooler). When set, all data is saved there and loaded on start. Run only **one** backend per database |
 | `SUPABASE_URL` | – | When set, every API route needs a Supabase sign-in token, except the public ones: health, locations, submitting and tracking a citizen report, and viewing an uploaded image |
 | `SUPABASE_SECRET_KEY` | – | Backend only. When set (with `SUPABASE_URL`), uploaded photos are kept in a private Storage bucket (`STORAGE_BUCKET`, default `uploads`) instead of memory |
@@ -221,7 +234,7 @@ All endpoints are under `/api`. Responses that carry simulated data include `"si
 | Method | Endpoint | Description |
 |---|---|---|
 | GET | `/api/health` | Health check and active provider names |
-| POST | `/api/demo/reset` | Reset in-memory demo data |
+| POST | `/api/demo/reset` | Rebuild the demo records; real records are kept |
 | GET | `/api/dashboard/summary` | Overview statistics |
 | GET / POST | `/api/devices` | List devices (`status`, `area`, `type`, `q`) / add a demo device |
 | GET / PUT / DELETE | `/api/devices/{id}` | Device detail / edit / remove |

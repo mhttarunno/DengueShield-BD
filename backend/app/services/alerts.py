@@ -1,8 +1,9 @@
-"""Alert generation and notification center (simulated).
+"""Alert generation and notification center.
 
-Seed alerts are derived from the current demo state (sites, devices, sensors),
-and a new alert is simulated periodically so the UI shows live notifications.
-A future implementation would raise alerts from real ingestion pipelines.
+Real alerts are raised by real events (for example a citizen report) and are saved.
+Demo alerts (``demo: True``, never saved) are derived from the demo sites and devices, and,
+when demo data is on, a new demo alert is simulated periodically so the UI shows live
+notifications. A future implementation would raise alerts from real ingestion pipelines.
 """
 
 from datetime import timedelta
@@ -12,27 +13,42 @@ from app.mock_data.species import SPECIES
 from app.services.devices import NotFoundError
 from app.services.risk import score_site
 from app.services.sensors import build_reading
-from app.services.store import get_store
+from app.services.store import get_store, is_demo
 from app.utils.helpers import stable_random, utcnow
 
 RISK_TO_SEVERITY = {"critical": "critical", "high": "high", "moderate": "moderate", "low": "low"}
 
 
-def _alert(store, *, type_, title, description, location_id, severity, action, created_at, device_id=None, site_id=None, read=False):
+MAX_DEMO_ALERTS = 200
+
+
+def _alert(store, *, type_, title, description, location_id, severity, action, created_at, device_id=None, site_id=None, read=False,
+           demo=False):
     loc = store.location(location_id)
+    # An alert about a demo site or device is itself a demo alert.
+    demo = bool(demo or is_demo(store.sites.get(site_id)) or is_demo(store.devices.get(device_id)))
     return {
-        "id": store.next_alert_id(), "type": type_, "title": title, "description": description,
+        "id": store.next_alert_id(demo=demo), "demo": demo, "type": type_, "title": title, "description": description,
         "location_id": loc["id"], "location_name": loc["name"], "area": loc["area"], "device_id": device_id,
         "site_id": site_id, "severity": severity, "recommended_action": action, "created_at": created_at, "read": read,
     }
 
 
+def _trim(store) -> None:
+    """Keep the newest demo alerts only. Real alerts are never dropped."""
+    demo = [a for a in store.alerts if is_demo(a)]
+    if len(demo) > MAX_DEMO_ALERTS:
+        drop = {id(a) for a in demo[MAX_DEMO_ALERTS:]}
+        store.alerts = [a for a in store.alerts if id(a) not in drop]
+
+
 def _seed(store) -> None:
+    """Build the demo alerts from the demo sites and devices, next to the real alerts."""
     now = utcnow()
     rng = stable_random(store.seed, "alerts")
     alerts = []
-    for s in store.sites.values():
-        risk = score_site(s, store.nearby_detection_count(s["location_id"]))
+    for s in (s for s in store.sites.values() if is_demo(s)):
+        risk = score_site(s, store.nearby_detection_count(s["location_id"], demo=True))
         age = now - timedelta(hours=rng.randint(1, 72))
         if s["larvae_detected"] and s["status"] not in ("cleaned", "resolved"):
             sp = SPECIES[s["species"]]["name"] if s["species"] else "unidentified"
@@ -56,7 +72,7 @@ def _seed(store) -> None:
                                  description=f"A {s['category'].replace('_', ' ')} holding water was registered.",
                                  location_id=s["location_id"], severity="moderate", action="Inspect and remove standing water.",
                                  created_at=s["first_detected"], device_id=s["device_id"], site_id=s["id"]))
-    for d in store.devices.values():
+    for d in (d for d in store.devices.values() if is_demo(d)):
         if d["status"] == "offline":
             alerts.append(_alert(store, type_="device_disconnected", title=f"{d['name']} disconnected",
                                  description=f"No data received since going offline. Battery was at {d['battery']}%.",
@@ -81,10 +97,12 @@ def _seed(store) -> None:
         alerts.append(_alert(store, type_="high_risk_conditions", title="Heavy rainfall in Chattogram",
                              description="Simulated rainfall above 20 mm may refill containers across Agrabad and Halishahar.",
                              location_id="LOC-CTG-AGR", severity="high", action="Run a community container check within 48 hours.",
-                             created_at=now - timedelta(hours=6), device_id="DSB-CTG-001"))
-    alerts.sort(key=lambda a: a["created_at"], reverse=True)
-    store.alerts = alerts
-    store.alerts_seeded = True
+                             created_at=now - timedelta(hours=6), device_id="DSB-CTG-001", demo=True))
+    for a in alerts:
+        a["demo"] = True  # derived from demo records only
+    real = [a for a in store.alerts if not is_demo(a)]
+    store.alerts = sorted(real + alerts, key=lambda a: a["created_at"], reverse=True)
+    store.demo_alerts_seeded = True
 
 
 SIMULATED_TEMPLATES = [
@@ -98,13 +116,13 @@ SIMULATED_TEMPLATES = [
 
 def _maybe_generate(store) -> None:
     interval = get_settings().alert_simulation_interval
-    if interval <= 0:
+    if interval <= 0 or not get_settings().demo_data:
         return
     now = utcnow()
     if (now - store.last_alert_generated).total_seconds() < interval:
         return
     store.last_alert_generated = now
-    online = [d for d in store.devices.values() if d["status"] == "online"]
+    online = [d for d in store.devices.values() if d["status"] == "online" and is_demo(d)]
     if not online:
         return
     rng = stable_random(now.isoformat())
@@ -112,13 +130,13 @@ def _maybe_generate(store) -> None:
     type_, sev, title, desc, action = rng.choice(SIMULATED_TEMPLATES)
     loc = store.location(d["location_id"])
     store.alerts.insert(0, _alert(store, type_=type_, title=f"{title} - {loc['zone']}", description=f"{desc} (Device {d['id']}, simulated)",
-                                  location_id=d["location_id"], severity=sev, action=action, created_at=now, device_id=d["id"]))
-    del store.alerts[200:]
+                                  location_id=d["location_id"], severity=sev, action=action, created_at=now, device_id=d["id"], demo=True))
+    _trim(store)
 
 
 def ensure_alerts() -> list[dict]:
     store = get_store()
-    if not getattr(store, "alerts_seeded", False):
+    if not getattr(store, "demo_alerts_seeded", False):
         _seed(store)
     _maybe_generate(store)
     return store.alerts
@@ -132,7 +150,7 @@ def raise_alert(*, type_: str, title: str, description: str, location_id: str, s
     alert = _alert(store, type_=type_, title=title, description=description, location_id=location_id, severity=severity,
                    action=action, created_at=utcnow(), device_id=device_id, site_id=site_id)
     store.alerts.insert(0, alert)
-    del store.alerts[200:]
+    _trim(store)
     return alert
 
 

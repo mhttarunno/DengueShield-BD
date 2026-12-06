@@ -15,7 +15,8 @@ class Settings(BaseSettings):
     max_upload_mb: int = 8
     demo_seed: int = 2024
     alert_simulation_interval: int = 75
-    # true = start with demo data; false = start empty and show only real data.
+    # true = show demo records next to the real ones so every page has data. Demo records are
+    # marked ("demo": true) and never saved, so real data is never replaced. false = real data only.
     demo_data: bool = True
 
     # PostgreSQL (for example Supabase). When set, the data store is saved there and loaded on start.

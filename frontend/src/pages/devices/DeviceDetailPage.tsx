@@ -4,7 +4,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { tooltipStyle } from "@/components/shared/HistoryChart";
 import { ReadingCard } from "@/components/shared/sensors";
-import { DeviceStatusBadge, EmptyState, ErrorState, KeyValue, LoadingState, PageHeader, StatCard } from "@/components/shared";
+import { DeviceStatusBadge, EmptyState, ErrorState, KeyValue, LoadingState, OriginBadge, PageHeader, StatCard } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/primitives";
 import { useDevice, useSensors } from "@/hooks/queries";
@@ -40,6 +40,7 @@ export default function DeviceDetailPage() {
       <Back />
       <PageHeader
         title={d.name}
+        meta={<OriginBadge demo={d.demo} />}
         description={`${d.id} · ${typeLabel} · ${d.location_name}, ${d.area}`}
         actions={<><Button variant="outline" onClick={() => setEditOpen(true)}><Pencil /> {t("ui.edit")}</Button><Button variant="outline" className="text-red-600" onClick={() => setRemoveOpen(true)}><Trash2 /> {t("ui.remove")}</Button></>}
       />

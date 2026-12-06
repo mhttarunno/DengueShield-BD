@@ -13,9 +13,12 @@ When it saves:
 - when the backend shuts down.
 Only rows that changed since the last save are written.
 
-On the first start with an empty database the starting data is saved (the demo data when
-DEMO_DATA=true, otherwise nothing); after that the saved data is loaded instead. Uploaded image bytes are not saved yet (they move to Supabase
-Storage in a later step).
+Only REAL records are saved. Demo records (``demo: True``: the demo devices, sites, detections,
+alerts and field-task history, and anything derived from them) are rebuilt from the seed on every
+start and are never written, so they cannot overwrite or delete real rows. On start the saved
+real records are loaded first and the demo records are added around them; a demo record whose
+ID is taken by a real record is left out. Uploaded image bytes are not saved here (they go to
+Supabase Storage when it is configured).
 
 Row Level Security is switched on for every table without any policies, so the public
 (publishable/anon) key used by the website cannot read or change these tables through the
@@ -31,12 +34,12 @@ from datetime import date, datetime
 
 from app import db
 from app.services import alerts, field_ops, open_data
-from app.services.store import DemoStore, get_store
+from app.services.store import DemoStore, get_store, is_demo
 
 log = logging.getLogger("dengueshield.persistence")
 
 META_ATTRS = ("started_at", "seed", "alert_counter", "detection_counter", "device_counter",
-              "citizen_counter", "last_alert_generated", "alerts_seeded")
+              "citizen_counter", "last_alert_generated")
 
 
 # ------------------------------------------------------------------ encoding
@@ -91,6 +94,15 @@ def _by_id(items: list[dict]) -> dict[str, dict]:
     return {i["id"]: i for i in items}
 
 
+def _real(rows: dict[str, dict]) -> dict[str, dict]:
+    """Leave out demo records: they are never saved."""
+    return {k: v for k, v in rows.items() if not is_demo(v)}
+
+
+def _real_site(store: DemoStore, site_id: str) -> bool:
+    return not is_demo(store.sites.get(site_id))
+
+
 def _meta(store: DemoStore) -> dict:
     return {a: getattr(store, a) for a in META_ATTRS if hasattr(store, a)}
 
@@ -100,7 +112,8 @@ def _app_state(store: DemoStore) -> dict:
     od = store.open_data
     return {
         "meta": _meta(store),
-        "field_ops": {k: v for k, v in fo.items() if k != "assignments"},
+        # Assignments are their own table; the simulated task history is demo data and is rebuilt.
+        "field_ops": {k: v for k, v in fo.items() if k not in ("assignments", "history")},
         # Simulated open data is recreated from the seed; only imported data is saved.
         "open_data": {k: v for k, v in od.items() if k != "simulated"},
     }
@@ -109,36 +122,39 @@ def _app_state(store: DemoStore) -> dict:
 # table name -> function returning {row id: value} from the store
 TABLES: dict[str, Callable[[DemoStore], dict]] = {
     "app_state": _app_state,
-    "devices": lambda s: s.devices,
-    "breeding_sites": lambda s: s.sites,
-    "detections": lambda s: _by_id(s.detections),
-    "alerts": lambda s: _by_id(s.alerts),
-    "analyses": lambda s: s.analyses,
-    "citizen_reports": lambda s: {k: {"site_id": v} for k, v in s.citizen_reports.items()},
-    "citizen_contacts": lambda s: s.citizen_contacts,
-    "field_assignments": lambda s: s.field_ops["assignments"],
+    "devices": lambda s: _real(s.devices),
+    "breeding_sites": lambda s: _real(s.sites),
+    "detections": lambda s: _real(_by_id(s.detections)),
+    "alerts": lambda s: _real(_by_id(s.alerts)),
+    "analyses": lambda s: _real(s.analyses),
+    "citizen_reports": lambda s: {k: {"site_id": v} for k, v in s.citizen_reports.items() if _real_site(s, v)},
+    "citizen_contacts": lambda s: {k: v for k, v in s.citizen_contacts.items() if _real_site(s, s.citizen_reports.get(k, ""))},
+    "field_assignments": lambda s: {k: v for k, v in s.field_ops["assignments"].items() if _real_site(s, k)},
 }
 
 
 def _restore(store: DemoStore, rows: dict[str, dict[str, object]]) -> None:
+    """Load the saved real records, then add the demo records around them."""
     state = rows["app_state"]
     for k, v in state["meta"].items():
         setattr(store, k, v)
-    store.devices = rows["devices"]
-    store.sites = rows["breeding_sites"]
-    store.detections = sorted(rows["detections"].values(), key=lambda d: (d["timestamp"], d["id"]), reverse=True)
-    store.alerts = sorted(rows["alerts"].values(), key=lambda a: (a["created_at"], a["id"]), reverse=True)
-    store.analyses = rows["analyses"]
+    store.devices = _real(rows["devices"])
+    store.sites = _real(rows["breeding_sites"])
+    store.detections = sorted(_real(rows["detections"]).values(), key=lambda d: (d["timestamp"], d["id"]), reverse=True)
+    store.alerts = sorted(_real(rows["alerts"]).values(), key=lambda a: (a["created_at"], a["id"]), reverse=True)
+    store.analyses = _real(rows["analyses"])
     store.citizen_reports = {k: v["site_id"] for k, v in rows["citizen_reports"].items()}
     store.citizen_contacts = rows["citizen_contacts"]
-    store.field_ops = {**state["field_ops"], "assignments": rows["field_assignments"]}
+    fo = {k: v for k, v in state["field_ops"].items() if k != "history"}
+    store.field_ops = {**fo, "history": None, "assignments": rows["field_assignments"]}
     store.open_data = {**state["open_data"], "simulated": open_data._simulate(store.seed)}
+    store.add_demo_records()  # skips any ID already used by a real record
 
 
 def _materialize() -> None:
     """Create the parts of the store that services otherwise build on first use, so they get saved."""
     store = get_store()
-    if not getattr(store, "alerts_seeded", False):
+    if not getattr(store, "demo_alerts_seeded", False):
         alerts.ensure_alerts()
     field_ops._state()
     open_data._state()

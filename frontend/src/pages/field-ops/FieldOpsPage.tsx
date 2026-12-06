@@ -1,7 +1,7 @@
 import { AlarmClock, CalendarClock, ClipboardCheck, ClipboardList, ExternalLink, MapPin, Megaphone, UserCog, Users } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { EmptyState, ErrorState, GridSkeleton, PageHeader, RiskBadge, SiteStatusBadge, SourceBadge, StatCard } from "@/components/shared";
+import { EmptyState, ErrorState, GridSkeleton, OriginBadge, PageHeader, RiskBadge, SiteStatusBadge, SourceBadge, StatCard } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/overlays";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/primitives";
@@ -41,6 +41,7 @@ function TaskCard({ item, onAssign, onInspect }: { item: QueueItem; onAssign: ()
             <RiskBadge level={item.risk.level} score={item.risk.score} />
             <SiteStatusBadge status={item.status} />
             <SourceBadge source={item.source} />
+            <OriginBadge demo={item.demo} />
           </div>
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
             <span className="flex items-center gap-1"><MapPin className="size-3" />{item.location_name}, {tx(`areas.${item.area}`, item.area)}</span>

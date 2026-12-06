@@ -2,7 +2,7 @@ import { Bell, BellRing, CheckCheck, Cpu, Lightbulb, Mail, MailOpen, MapPin, Sea
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { AnimatedNumber, EmptyState, ErrorState, GridSkeleton, PageHeader, SeverityBadge } from "@/components/shared";
+import { AnimatedNumber, EmptyState, ErrorState, GridSkeleton, OriginBadge, PageHeader, SeverityBadge } from "@/components/shared";
 import { RangeFilter } from "@/components/shared/charts";
 import { Button } from "@/components/ui/button";
 import { Select, Tabs, TabsList, TabsTrigger } from "@/components/ui/overlays";
@@ -35,6 +35,7 @@ function AlertCard({ a, focused }: { a: Alert; focused: boolean }) {
               {!a.read && <span className="size-2 rounded-full bg-primary" aria-label={t("alerts.unread")} />}
               <p className={cn("font-medium", !a.read && "font-semibold")}>{a.title}</p>
               <SeverityBadge severity={a.severity} />
+              <OriginBadge demo={a.demo} />
               <Badge variant="muted">{tx(`alerts.types.${a.type}`, titleCase(a.type))}</Badge>
             </div>
             <p className="text-sm text-muted-foreground">{a.description}</p>

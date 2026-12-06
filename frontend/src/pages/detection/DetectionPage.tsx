@@ -5,7 +5,7 @@ import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis
 import { SpeciesCard } from "@/components/detection/SpeciesCard";
 import { SiteImage } from "@/components/shared/illustrations";
 import { tooltipStyle } from "@/components/shared/HistoryChart";
-import { EmptyState, ErrorState, GridSkeleton, KeyValue, Notice, PageHeader, RiskBadge, StatCard } from "@/components/shared";
+import { EmptyState, ErrorState, GridSkeleton, KeyValue, Notice, OriginBadge, PageHeader, RiskBadge, StatCard } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Select, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/overlays";
 import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/primitives";
@@ -144,7 +144,7 @@ export default function DetectionPage() {
                       <tbody>
                         {items.slice(0, 60).map((d) => (
                           <tr key={d.id} onClick={() => setOpen(d)} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), setOpen(d))} tabIndex={0} className="cursor-pointer border-b last:border-0 hover:bg-muted/50 focus-visible:bg-muted/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary">
-                            <td className="py-2.5 whitespace-nowrap">{formatDateTime(d.timestamp, locale)}</td>
+                            <td className="py-2.5 whitespace-nowrap">{formatDateTime(d.timestamp, locale)} <OriginBadge demo={d.demo} className="ml-1" /></td>
                             <td><p className="font-medium">{d.location_name}</p><p className="text-xs text-muted-foreground">{d.area}</p></td>
                             <td><span className="inline-flex items-center gap-1 text-xs">{d.source === "device_camera" && <Camera className="size-3.5" />}{tx(`detSource.${d.source}`, titleCase(d.source))}</span></td>
                             <td>{containerName(d.container)}</td>

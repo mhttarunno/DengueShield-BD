@@ -92,6 +92,7 @@ class BreedingSite(BaseModel):
     source: SiteSource
     verification_status: VerificationStatus
     citizen: CitizenReportInfo | None = None
+    demo: bool = False
 
 
 class BreedingSiteDetail(BreedingSite):

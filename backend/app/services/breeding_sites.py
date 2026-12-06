@@ -4,7 +4,7 @@ from app.mock_data.breeding_sites import CATEGORY_LABELS
 from app.mock_data.species import SPECIES
 from app.services.devices import NotFoundError
 from app.services.risk import score_site
-from app.services.store import get_store
+from app.services.store import get_store, is_demo
 from app.utils.helpers import utcnow
 
 
@@ -29,7 +29,7 @@ def tracking_stage(site: dict) -> str:
 
 def site_risk(site: dict) -> dict:
     store = get_store()
-    risk = score_site(site, store.nearby_detection_count(site["location_id"]))
+    risk = score_site(site, store.nearby_detection_count(site["location_id"], demo=is_demo(site)))
     if site.get("source") == "citizen_report" and site["verification_status"] in ("pending", "under_review"):
         for f in risk["factors"]:
             if f["key"] in UNREPORTED_FACTORS:
@@ -63,6 +63,7 @@ def serialize(site: dict) -> dict:
         "note_count": sum(1 for h in site["history"] if h["action"] == "note"),
         "source": site.get("source", "manual"), "verification_status": site.get("verification_status", "verified"),
         "citizen": _citizen_public(site),
+        "demo": is_demo(site),
     }
 
 
@@ -174,11 +175,14 @@ def apply_action(site_id: str, action: str, note: str | None) -> dict:
 
 
 def nearby_environment(location_id: str) -> tuple[dict | None, dict]:
-    """Current conditions from an online device at the location, or neutral defaults when none exists."""
+    """Current conditions from an online real device at the location, or neutral defaults when none exists.
+
+    Demo devices are never used: a real site must not be linked to, or scored from, demo data."""
     from app.services.sensors import build_reading
 
     store = get_store()
-    device = next((d for d in store.devices.values() if d["location_id"] == location_id and d["status"] == "online"), None)
+    device = next((d for d in store.devices.values()
+                   if d["location_id"] == location_id and d["status"] == "online" and not is_demo(d)), None)
 
     def env(key: str, default: float) -> float:
         return build_reading(device, key)["value"] if device and key in device["sensors"] else default

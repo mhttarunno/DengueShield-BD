@@ -12,16 +12,19 @@ visited and cleared. This module tracks that:
   standard entomological indices) are computed per location so a pilot ward can be
   compared with the rest.
 
-Historical tasks before the current demo records are simulated deterministically.
+Historical tasks before the current records are simulated deterministically when demo data
+is on. They are marked ``demo``, rebuilt on every start and never saved; assignments of demo
+sites are not saved either.
 """
 
 from datetime import datetime, timedelta
 from statistics import median
 
+from app.config import get_settings
 from app.mock_data.teams import CITIZEN_MAX_HOURS, FOLLOW_UP_HOURS, RESPONSE_SLA_HOURS, TEAM_BY_ID, TEAM_BY_LOCATION, TEAMS
 from app.services import breeding_sites, uploads
 from app.services.devices import NotFoundError
-from app.services.store import SEASONALITY, get_store
+from app.services.store import SEASONALITY, get_store, is_demo
 from app.utils.helpers import stable_random, utcnow
 
 OPEN_STATUSES = {"active", "under_inspection", "follow_up"}
@@ -43,8 +46,10 @@ def _state() -> dict:
     store = get_store()
     st = getattr(store, "field_ops", None)
     if st is None or st["seeded_for"] != store.started_at:
-        st = {"seeded_for": store.started_at, "assignments": {}, "history": _simulate_history(store)}
+        st = {"seeded_for": store.started_at, "assignments": {}, "history": None}
         store.field_ops = st
+    if st.get("history") is None:
+        st["history"] = _simulate_history(store, utcnow())
     _sync_assignments(st)
     return st
 
@@ -83,9 +88,11 @@ def _sync_assignments(st: dict) -> None:
 
 
 # ------------------------------------------------------------------ simulated history
-def _simulate_history(store) -> list[dict]:
-    """Closed field tasks over the past six months, so performance metrics have a baseline."""
-    now = store.started_at
+def _simulate_history(store, now: datetime | None = None) -> list[dict]:
+    """Demo field tasks over the past six months, so performance metrics have a baseline (none when demo data is off)."""
+    if not get_settings().demo_data:
+        return []
+    now = now or store.started_at
     tasks: list[dict] = []
     n = 0
     for loc in store.locations():
@@ -114,7 +121,7 @@ def _simulate_history(store) -> list[dict]:
                 positive = 0 if outcome == "no_breeding_found" else rng.randint(1, max(1, checked // 3))
                 premises = rng.randint(1, 6)
                 tasks.append({
-                    "id": f"FT-{n:05d}", "site_id": None, "location_id": loc["id"], "team_id": team["id"], "source": source,
+                    "id": f"FT-{n:05d}", "demo": True, "site_id": None, "location_id": loc["id"], "team_id": team["id"], "source": source,
                     "risk_level": level, "reported_at": reported,
                     "sla_hours": min(RESPONSE_SLA_HOURS[level], CITIZEN_MAX_HOURS) if source == "citizen_report" else RESPONSE_SLA_HOURS[level],
                     "first_response_at": reported + timedelta(hours=response_h),
@@ -137,7 +144,7 @@ def _task_from_site(site: dict, assignment: dict | None) -> dict:
     last = inspections[-1] if inspections else None
     level = breeding_sites.site_risk(site)["level"]
     return {
-        "id": site["id"], "site_id": site["id"], "location_id": site["location_id"],
+        "id": site["id"], "demo": is_demo(site), "site_id": site["id"], "location_id": site["location_id"],
         "team_id": (assignment or {}).get("team_id") or _team_for(site["location_id"])["id"],
         "source": site.get("source", "manual"), "risk_level": level, "reported_at": reported,
         "sla_hours": (assignment or {}).get("sla_hours") or RESPONSE_SLA_HOURS[level],
@@ -181,7 +188,7 @@ def queue(team_id: str | None = None, area: str | None = None, due: str | None =
             "area": s["area"], "category": s["category"], "category_label": s["category_label"], "status": s["status"],
             "source": s["source"], "verification_status": s["verification_status"], "risk": s["risk"],
             "larvae_detected": s["larvae_detected"], "reported_at": s["first_detected"],
-            "tracking_id": s["citizen"]["tracking_id"] if s["citizen"] else None,
+            "tracking_id": s["citizen"]["tracking_id"] if s["citizen"] else None, "demo": s["demo"],
             "assignment": _assignment_public(a), "hours_left": round(hours_left, 1), "overdue": hours_left < 0,
         })
     counts = {
@@ -365,11 +372,13 @@ def performance(days: int = 90, pilot: str | None = None, area: str | None = Non
                        "team_name": _team_for(pilot_loc["id"])["name"], "metrics": _metrics(pt, now), "rest": _metrics(rest, now)}
 
     return {
-        "generated_at": now, "period_days": days, "simulated": True,
+        "generated_at": now, "period_days": days, "simulated": any(t.get("demo") for t in tasks),
+        "real_tasks": sum(1 for t in tasks if not t.get("demo")), "demo_tasks": sum(1 for t in tasks if t.get("demo")),
         "overall": _metrics(tasks, now), "pilot": pilot_block, "by_location": by_location, "weekly": weekly,
         "sla_policy": [{"risk_level": k, "hours": v} for k, v in RESPONSE_SLA_HOURS.items()],
         "notes": [
-            "Tasks before the current demo records are simulated. Response times, outcomes and container counts are not real field data.",
+            "Demo tasks (the simulated six-month history and the demo sites) are included so the page has data; their response times, "
+            "outcomes and container counts are not real field data. Real sites and inspections are counted alongside them.",
             "Container Index = containers with larvae per 100 containers inspected. House Index = premises with larvae per 100 premises inspected. "
             "Breteau Index = containers with larvae per 100 premises inspected.",
             "Response deadlines are placeholder pilot targets; a partner health office would set the real ones.",
@@ -393,7 +402,9 @@ def performance_csv(days: int = 90, pilot: str | None = None, area: str | None =
     rep = performance(days, pilot, area)
     buf = io.StringIO()
     writer = csv.writer(buf)
-    writer.writerow([f"# DengueShield BD field response performance, last {days} days. SIMULATED DEMO DATA - not real field records."])
+    mix = (f"{rep['real_tasks']} real and {rep['demo_tasks']} demo tasks - demo tasks are simulated, not real field records."
+           if rep["demo_tasks"] else f"{rep['real_tasks']} real tasks.")
+    writer.writerow([f"# DengueShield BD field response performance, last {days} days. {mix}"])
     writer.writerow([label for _, label in CSV_COLUMNS])
     rows = rep["by_location"] + [{"location_id": "ALL", "location_name": "All locations", "area": area or "All", "team_name": "", "is_pilot": "",
                                   "metrics": rep["overall"]}]

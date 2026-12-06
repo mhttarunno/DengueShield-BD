@@ -47,6 +47,7 @@ class QueueItem(BaseModel):
     larvae_detected: bool
     reported_at: datetime
     tracking_id: str | None
+    demo: bool = False
     assignment: Assignment
     hours_left: float
     overdue: bool
@@ -140,6 +141,8 @@ class PerformanceResponse(BaseModel):
     generated_at: datetime
     period_days: int
     simulated: bool
+    real_tasks: int = 0
+    demo_tasks: int = 0
     overall: PerformanceMetrics
     pilot: PilotPerformance | None
     by_location: list[LocationPerformance]

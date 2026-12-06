@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { HistoryChart } from "@/components/shared/HistoryChart";
 import { ReadingCard } from "@/components/shared/sensors";
 import {
-  DeviceStatusBadge, EmptyState, ErrorState, GridSkeleton, KeyValue, LoadingState, Notice, PageHeader,
+  DeviceStatusBadge, EmptyState, ErrorState, GridSkeleton, KeyValue, LoadingState, Notice, OriginBadge, PageHeader,
 } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/overlays";
@@ -94,7 +94,7 @@ export default function MonitoringPage() {
                   className={cn("w-full cursor-pointer rounded-lg border p-3 text-left transition-colors hover:bg-muted/60", d.device_id === deviceId && "border-primary bg-accent/60")}>
                   <div className="flex items-start justify-between gap-2">
                     <span className="min-w-0 text-sm font-medium [overflow-wrap:anywhere]">{d.device_name}</span>
-                    <DeviceStatusBadge status={d.status} />
+                    <span className="flex shrink-0 flex-col items-end gap-1"><DeviceStatusBadge status={d.status} /><OriginBadge demo={d.demo} /></span>
                   </div>
                   <p className="mt-0.5 text-xs text-muted-foreground">{d.device_id} · {d.area}</p>
                   {d.warnings > 0 && <Badge variant="warning" className="mt-1.5">{t("mon.attention", { n: d.warnings })}</Badge>}
@@ -111,6 +111,7 @@ export default function MonitoringPage() {
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="text-lg font-semibold">{current.device_name}</h3>
                       <DeviceStatusBadge status={current.status} />
+                      <OriginBadge demo={current.demo} />
                     </div>
                     <p className="mt-1 flex items-center gap-1 text-sm text-muted-foreground"><MapPin className="size-3.5" /> {current.location_name}, {current.area} · {current.device_id}</p>
                   </div>

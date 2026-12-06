@@ -2,7 +2,7 @@ import { Battery, BatteryLow, Camera, CameraOff, Eye, MapPin, MoreVertical, Penc
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { sensorIcon } from "@/components/shared/sensors";
-import { DeviceStatusBadge, EmptyState, ErrorState, GridSkeleton, PageHeader } from "@/components/shared";
+import { DeviceStatusBadge, EmptyState, ErrorState, GridSkeleton, OriginBadge, PageHeader } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Select, Tooltip } from "@/components/ui/overlays";
 import { Badge, Card, Input, Progress } from "@/components/ui/primitives";
@@ -38,7 +38,7 @@ function DeviceCard({ d, onEdit, onRemove }: { d: Device; onEdit: () => void; on
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
         <DeviceStatusBadge status={d.status} />
-        {d.is_demo_added && <Badge variant="info">{t("devices.addedInDemo")}</Badge>}
+        <OriginBadge demo={d.demo} />
         <Badge variant="muted">fw {d.firmware}</Badge>
       </div>
       <p className="mt-2 flex items-center gap-1 text-xs text-muted-foreground"><MapPin className="size-3" />{d.location_name}, {d.area}</p>

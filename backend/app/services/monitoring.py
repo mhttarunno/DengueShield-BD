@@ -30,7 +30,7 @@ def live(device_id: str | None = None, area: str | None = None, location_id: str
             continue
         readings = [build_reading(d, k) for k in keys]
         out.append({
-            "device_id": d["id"], "device_name": d["name"], "device_type": d["type"], "status": d["status"],
+            "device_id": d["id"], "device_name": d["name"], "device_type": d["type"], "status": d["status"], "demo": bool(d.get("demo")),
             "location_id": loc["id"], "location_name": loc["name"], "area": loc["area"], "last_seen": _last_seen(d),
             "readings": readings, "warnings": sum(1 for r in readings if r["status"] != "normal"),
         })

@@ -4,7 +4,7 @@ from datetime import timedelta
 
 from app.mock_data.sensors_catalog import DEVICE_TYPE_LABELS, DEVICE_TYPE_SENSORS, SENSOR_CATALOG
 from app.services.sensors import build_reading, device_reference_time, get_sensor_source
-from app.services.store import get_store
+from app.services.store import get_store, is_demo
 from app.utils.helpers import stable_random, stable_unit, utcnow
 
 
@@ -49,6 +49,7 @@ def serialize(device: dict) -> dict:
         "firmware": device["firmware"],
         "installed_at": device["installed_at"],
         "is_demo_added": device.get("is_demo_added", False),
+        "demo": is_demo(device),
         "site_context": {**device["site_context"], "last_rainfall": _rainfall_note(device)},
         "linked_sites": [s["id"] for s in store.sites.values() if s["device_id"] == device["id"]],
     }

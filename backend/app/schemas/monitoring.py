@@ -35,6 +35,7 @@ class SensorReading(BaseModel):
 class DeviceLiveReadings(BaseModel):
     device_id: str
     device_name: str
+    demo: bool = False
     device_type: str
     status: str
     location_id: str

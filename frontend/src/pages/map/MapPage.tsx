@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Circle, CircleMarker, MapContainer, Marker, Popup, TileLayer, Tooltip as LTooltip, useMap } from "react-leaflet";
 import { Link, useSearchParams } from "react-router-dom";
 import {
-  AIStatusBadge, DeviceStatusBadge, ErrorState, KeyValue, LoadingState, Notice, PageHeader, ReadingBadge, RiskBadge, SiteStatusBadge, SourceBadge, VerificationBadge,
+  AIStatusBadge, DeviceStatusBadge, ErrorState, KeyValue, LoadingState, Notice, OriginBadge, PageHeader, ReadingBadge, RiskBadge, SiteStatusBadge, SourceBadge, VerificationBadge,
 } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/overlays";
@@ -128,7 +128,7 @@ function SelectionPanel({ sel, onClose }: { sel: NonNullable<Selection>; onClose
       <CardHeader className="flex-row items-start justify-between">
         <div>
           <p className="text-xs uppercase tracking-wide text-muted-foreground">{sel.kind === "device" ? t("mapPage.monitoringDevice") : t("mapPage.breedingSite")}</p>
-          <CardTitle className="mt-1">{sel.item.name}</CardTitle>
+          <CardTitle className="mt-1 flex flex-wrap items-center gap-2">{sel.item.name} <OriginBadge demo={sel.item.demo} /></CardTitle>
           <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground"><MapPin className="size-3" /> {sel.item.location_name}, {sel.item.area}</p>
         </div>
         <Button variant="ghost" size="icon-sm" onClick={onClose} aria-label={t("ui.closeDetails")}><X /></Button>

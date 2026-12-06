@@ -31,6 +31,7 @@ class Alert(BaseModel):
     recommended_action: str
     created_at: datetime
     read: bool
+    demo: bool = False
 
 
 class AlertListResponse(BaseModel):
@@ -126,6 +127,7 @@ class WaterParameter(BaseModel):
 class WaterQualityDevice(BaseModel):
     device_id: str
     device_name: str
+    demo: bool = False
     location_name: str
     area: str
     status: str

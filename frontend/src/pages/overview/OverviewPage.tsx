@@ -9,6 +9,7 @@ import {
   Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, ComposedChart, Line, Pie, PieChart, ResponsiveContainer, Tooltip as RTooltip, XAxis, YAxis,
 } from "recharts";
 import { AnimatedNumber, ChartCard, ErrorState, PageHeader, StatCard, TrendIndicator } from "@/components/shared";
+import { DataMix } from "@/components/shared/DataMix";
 import { ChartBody, Legend, RangeFilter, SERIES, axisProps, gridProps, tooltipProps } from "@/components/shared/charts";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, Skeleton } from "@/components/ui/primitives";
@@ -196,6 +197,7 @@ export default function OverviewPage() {
           <span className="inline-flex items-center gap-1.5">
             <span className="relative flex size-2"><span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-60" /><span className="relative inline-flex size-2 rounded-full bg-emerald-500" /></span>
             {t("dash.updated", { ago: timeAgo(data.generated_at, locale) })}
+            <DataMix />
           </span>
         )}
         actions={

@@ -113,6 +113,7 @@ class DetectionRecord(BaseModel):
     container: str | None
     confidence: float
     risk_level: str
+    demo: bool = False
 
 
 class DetectionHistoryResponse(BaseModel):

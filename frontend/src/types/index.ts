@@ -34,6 +34,8 @@ export interface SensorReading {
 export interface DeviceLiveReadings {
   device_id: string; device_name: string; device_type: DeviceType; status: DeviceStatus; location_id: string;
   location_name: string; area: string; last_seen: string; readings: SensorReading[]; warnings: number;
+  /** Demo record: simulated, shown so the page has data, never saved. */
+  demo?: boolean;
 }
 export interface LiveMonitoringResponse { generated_at: string; simulated: boolean; devices: DeviceLiveReadings[] }
 
@@ -49,7 +51,7 @@ export interface Device {
   id: string; name: string; type: DeviceType; type_label: string; location_id: string; location_name: string; area: string;
   lat: number; lng: number; status: DeviceStatus; battery: number; signal: number; last_seen: string; sensors: string[];
   camera_status: CameraStatus; firmware: string; installed_at: string; is_demo_added: boolean; site_context: SiteContext;
-  linked_sites: string[];
+  linked_sites: string[]; demo?: boolean;
 }
 export interface ConnectivityPoint { timestamp: string; online: boolean; signal: number; battery: number }
 export interface DeviceDetail extends Device { readings: SensorReading[]; connectivity: ConnectivityPoint[]; activity: ActivityItem[]; uptime_pct: number }
@@ -81,6 +83,7 @@ export interface DetectionRecord {
   detection_type: "larvae" | "species" | "container"; device_id: string | null; site_id: string | null;
   location_id: string; location_name: string; area: string; larvae_detected: boolean; larva_count: number;
   species: string | null; species_name: string | null; container: string | null; confidence: number; risk_level: RiskLevel;
+  demo?: boolean;
 }
 
 export interface SiteConditions {
@@ -106,6 +109,8 @@ export interface BreedingSite {
   species: string | null; species_name: string | null; status: SiteStatus; first_detected: string; last_inspected: string;
   conditions: SiteConditions; risk: RiskAssessment; follow_up: boolean; note_count: number;
   source: SiteSource; verification_status: VerificationStatus; citizen: CitizenReportInfo | null;
+  /** Demo record: simulated, shown so the page has data, never saved. */
+  demo?: boolean;
 }
 
 export interface CitizenReportInput {
@@ -154,6 +159,7 @@ export type SiteAction = "inspected" | "cleaned" | "resolved" | "follow_up" | "r
 export interface Alert {
   id: string; type: string; title: string; description: string; location_id: string; location_name: string; area: string;
   device_id: string | null; site_id: string | null; severity: Severity; recommended_action: string; created_at: string; read: boolean;
+  demo?: boolean;
 }
 export interface AlertListResponse { items: Alert[]; total: number; unread: number; by_severity: Record<string, number> }
 
@@ -189,7 +195,7 @@ export interface WaterParameter {
   importance: string; limitation: string; future: boolean;
 }
 export interface WaterQualityDevice {
-  device_id: string; device_name: string; location_name: string; area: string; status: DeviceStatus; clarity: string;
+  device_id: string; device_name: string; demo?: boolean; location_name: string; area: string; status: DeviceStatus; clarity: string;
   parameters: WaterParameter[]; summary: string; quality_index: number; quality_label: string;
   breeding_suitability: RiskAssessment; suitability_note: string;
 }
@@ -219,6 +225,8 @@ export interface ReportFilters { type: string; start?: string; end?: string; are
 export interface HealthResponse {
   status: string; app: string; version: string; environment: string; time: string; simulated: boolean;
   providers: Record<string, string>;
+  /** Real (saved) and demo (simulated, never saved) record counts. */
+  records?: Record<string, { real: number; demo: number }>;
 }
 
 /* ---------------- Field operations ---------------- */
@@ -228,7 +236,7 @@ export interface Assignment { team_id: string; team_name: string; assignee: stri
 export interface QueueItem {
   site_id: string; name: string; location_id: string; location_name: string; area: string; category: string; category_label: string;
   status: SiteStatus; source: string; verification_status: string; risk: RiskAssessment; larvae_detected: boolean; reported_at: string;
-  tracking_id: string | null; assignment: Assignment; hours_left: number; overdue: boolean;
+  tracking_id: string | null; assignment: Assignment; hours_left: number; overdue: boolean; demo?: boolean;
 }
 export interface QueueResponse {
   items: QueueItem[]; total: number; counts: { open: number; overdue: number; due_24h: number; citizen: number };
@@ -252,7 +260,7 @@ export interface WeeklyPerformance {
   pilot_median_response_hours: number | null; pilot_within_sla_pct: number | null;
 }
 export interface PerformanceResponse {
-  generated_at: string; period_days: number; simulated: boolean; overall: PerformanceMetrics;
+  generated_at: string; period_days: number; simulated: boolean; real_tasks?: number; demo_tasks?: number; overall: PerformanceMetrics;
   pilot: { location_id: string; location_name: string; area: string; team_name: string; metrics: PerformanceMetrics; rest: PerformanceMetrics } | null;
   by_location: LocationPerformance[]; weekly: WeeklyPerformance[]; sla_policy: { risk_level: RiskLevel; hours: number }[]; notes: string[];
 }

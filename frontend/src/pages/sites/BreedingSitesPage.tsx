@@ -4,7 +4,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { RiskBreakdown } from "@/components/shared/RiskBreakdown";
 import { SiteImage } from "@/components/shared/illustrations";
 import {
-  AIStatusBadge, EmptyState, ErrorState, GridSkeleton, KeyValue, LoadingState, Notice, PageHeader, RiskBadge, SiteStatusBadge, SourceBadge, VerificationBadge,
+  AIStatusBadge, EmptyState, ErrorState, GridSkeleton, KeyValue, LoadingState, Notice, OriginBadge, PageHeader, RiskBadge, SiteStatusBadge, SourceBadge, VerificationBadge,
 } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Select } from "@/components/ui/overlays";
@@ -96,6 +96,7 @@ function SiteDetail({ id, onClose }: { id: string | null; onClose: () => void })
             <>
               <SitePhoto site={data} alt={`${data.name}`} />
               <div className="flex flex-wrap gap-2">
+                <OriginBadge demo={data.demo} />
                 <SourceBadge source={data.source} />
                 {isCitizen && <VerificationBadge status={data.verification_status} />}
                 <SiteStatusBadge status={data.status} />
@@ -191,7 +192,7 @@ function SiteCard({ s, onOpen }: { s: BreedingSite; onOpen: () => void }) {
         ) : (
           <SiteImage category={s.category} className="aspect-[16/8] rounded-none" label={tx(`categories.${s.category}`, s.category_label)} />
         )}
-        <div className="absolute left-2 top-2"><SourceBadge source={s.source} /></div>
+        <div className="absolute left-2 top-2 flex flex-wrap gap-1"><SourceBadge source={s.source} /><OriginBadge demo={s.demo} /></div>
         <div className="absolute right-2 top-2"><RiskBadge level={s.risk.level} score={s.risk.score} /></div>
       </div>
       <div className="space-y-2 p-4">
@@ -306,7 +307,7 @@ export default function BreedingSitesPage() {
                   <td className="px-4 py-2.5"><p className="font-medium">{s.name}</p><p className="text-xs text-muted-foreground">{s.id}{s.citizen && ` · ${s.citizen.tracking_id}`}</p></td>
                   <td>{s.location_name}<p className="text-xs text-muted-foreground">{tx(`areas.${s.area}`, s.area)}</p></td>
                   <td>{tx(`categories.${s.category}`, s.category_label)}</td>
-                  <td><SourceBadge source={s.source} /></td>
+                  <td><div className="flex flex-wrap items-center gap-1"><SourceBadge source={s.source} /><OriginBadge demo={s.demo} /></div></td>
                   <td>{s.larvae_detected ? <Badge variant={s.source === "citizen_report" && s.verification_status !== "verified" ? "warning" : "danger"}>{num(s.larva_count)}</Badge> : <Badge variant="muted">{t("common.none")}</Badge>}</td>
                   <td className="italic">{s.species_name ?? "—"}</td>
                   <td><SiteStatusBadge status={s.status} /></td>

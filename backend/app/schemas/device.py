@@ -36,6 +36,7 @@ class Device(BaseModel):
     firmware: str
     installed_at: datetime
     is_demo_added: bool = False
+    demo: bool = False
     site_context: SiteContext
     linked_sites: list[str] = []
 

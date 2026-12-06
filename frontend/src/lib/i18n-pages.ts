@@ -14,7 +14,7 @@ export const pagesEn = {
     source: "Source", risk: "Risk", larvae: "Larvae", time: "Time", detected: "Detected", notDetected: "Not detected", none: "None",
     action: "Action:", days: "days", deviceId: "Device ID", camera: "Camera", breedingSite: "Breeding site",
     apiUnreachable: "Cannot reach the DengueShield API at {url}. Is the backend running?", requestFailed: "Request failed ({status})", unexpected: "Unexpected error",
-    deviceAdded: "Demo device {id} added", deviceUpdated: "{id} updated", deviceRemoved: "{id} removed", breadcrumb: "Breadcrumb",
+    deviceAdded: "Device {id} added", deviceUpdated: "{id} updated", deviceRemoved: "{id} removed", breadcrumb: "Breadcrumb",
   },
   ranges: {
     h6: "Last 6 hours", h24: "Last 24 hours", h72: "Last 3 days", h168: "Last 7 days",
@@ -58,19 +58,19 @@ export const pagesEn = {
   devices: {
     title: "Device Management",
     desc: "IoT monitoring devices (ESP32 / ESP32-CAM). Device communication is simulated — real MQTT/HTTP ingestion will be connected later.",
-    add: "Add demo device", search: "Search device ID, name…", allTypes: "All device types",
-    emptyTitle: "No devices found", emptyDesc: "Adjust the filters or add a demo device.",
+    add: "Add device", search: "Search device ID, name…", allTypes: "All device types",
+    emptyTitle: "No devices found", emptyDesc: "Adjust the filters or add a device.",
     actionsFor: "Actions for {id}", view: "View details", edit: "Edit device", remove: "Remove device", addedInDemo: "Added in demo",
     battery: "Battery {n}%", signal: "Signal {n}%", camera: "Camera: {status}", seen: "Seen {ago}",
   },
   deviceForm: {
-    addTitle: "Add a demo device", editTitle: "Edit {id}", addDesc: "Creates a simulated device that immediately starts producing demo readings.",
+    addTitle: "Add a device", editTitle: "Edit {id}", addDesc: "Registers a device as a real, saved record. Until the hardware is connected, its sensor readings are simulated.",
     editDesc: "Update device information (demo store only).", name: "Device name", namePh: "e.g. Mirpur School Rooftop Node", type: "Device type",
     typeLocked: "Device type cannot be changed after installation.", cameraStatus: "Camera status", firmware: "Firmware version",
     connection: "Connection status (simulated)", submitAdd: "Add device",
     errName: "Name must be at least 3 characters", errNameMax: "Max 60 characters", errLocation: "Choose a location", errFirmware: "Use the format 1.4.2",
     removeTitle: "Remove {id}?",
-    removeDesc: "This removes “{name}” from the in-memory demo store. Linked breeding sites will keep their records. Restarting the backend restores the seed data.",
+    removeDesc: "This removes “{name}”. Linked breeding sites keep their records. A real device is deleted from the database; a demo device comes back when the server restarts.",
     removing: "Removing…",
   },
   deviceDetail: {
@@ -200,7 +200,7 @@ export const pagesEn = {
   },
   siteForm: {
     title: "Register a breeding / monitoring site",
-    desc: "Demo record — stored in memory until the backend restarts. Weather values are taken from a nearby device when available.",
+    desc: "Creates a real record that is saved. Weather values come from a real device at the same location when there is one.",
     name: "Site name", sourceType: "Source type", selectType: "Select type", standing: "Standing water (days)", depth: "Water depth (cm)",
     larvae: "Larvae observed", larvaeQ: "Were mosquito larvae seen during inspection?", count: "Approximate larva count", notIdentified: "Not identified",
     namePh: "e.g. Rooftop garden drums", speciesKnown: "Species (if known)", notes: "Notes (optional)", covered: "Covered", shaded: "Shaded", indoor: "Indoor",
@@ -223,7 +223,7 @@ export const pagesBn: DeepPartial<typeof pagesEn> = {
     source: "উৎস", risk: "ঝুঁকি", larvae: "লার্ভা", time: "সময়", detected: "শনাক্ত হয়েছে", notDetected: "শনাক্ত হয়নি", none: "নেই",
     action: "করণীয়:", days: "দিন", deviceId: "ডিভাইস আইডি", camera: "ক্যামেরা", breedingSite: "প্রজননস্থল",
     apiUnreachable: "{url}-এ DengueShield API-তে সংযোগ করা যাচ্ছে না। ব্যাকএন্ড কি চালু আছে?", requestFailed: "অনুরোধ ব্যর্থ হয়েছে ({status})", unexpected: "অপ্রত্যাশিত ত্রুটি",
-    deviceAdded: "ডেমো ডিভাইস {id} যোগ করা হয়েছে", deviceUpdated: "{id} হালনাগাদ হয়েছে", deviceRemoved: "{id} সরানো হয়েছে", breadcrumb: "অবস্থান-সূত্র",
+    deviceAdded: "ডিভাইস {id} যোগ করা হয়েছে", deviceUpdated: "{id} হালনাগাদ হয়েছে", deviceRemoved: "{id} সরানো হয়েছে", breadcrumb: "অবস্থান-সূত্র",
   },
   ranges: {
     h6: "গত ৬ ঘণ্টা", h24: "গত ২৪ ঘণ্টা", h72: "গত ৩ দিন", h168: "গত ৭ দিন",
@@ -267,19 +267,19 @@ export const pagesBn: DeepPartial<typeof pagesEn> = {
   devices: {
     title: "ডিভাইস ব্যবস্থাপনা",
     desc: "আইওটি পর্যবেক্ষণ ডিভাইস (ESP32 / ESP32-CAM)। ডিভাইসের যোগাযোগ সিমুলেটেড — প্রকৃত MQTT/HTTP সংযোগ পরে যুক্ত হবে।",
-    add: "ডেমো ডিভাইস যোগ করুন", search: "ডিভাইস আইডি, নাম খুঁজুন…", allTypes: "সব ধরনের ডিভাইস",
-    emptyTitle: "কোনো ডিভাইস পাওয়া যায়নি", emptyDesc: "ফিল্টার পরিবর্তন করুন বা একটি ডেমো ডিভাইস যোগ করুন।",
+    add: "ডিভাইস যোগ করুন", search: "ডিভাইস আইডি, নাম খুঁজুন…", allTypes: "সব ধরনের ডিভাইস",
+    emptyTitle: "কোনো ডিভাইস পাওয়া যায়নি", emptyDesc: "ফিল্টার পরিবর্তন করুন বা একটি ডিভাইস যোগ করুন।",
     actionsFor: "{id}-এর জন্য অপশন", view: "বিস্তারিত দেখুন", edit: "ডিভাইস সম্পাদনা", remove: "ডিভাইস সরান", addedInDemo: "ডেমোতে যোগ করা",
     battery: "ব্যাটারি {n}%", signal: "সিগন্যাল {n}%", camera: "ক্যামেরা: {status}", seen: "সর্বশেষ দেখা {ago}",
   },
   deviceForm: {
-    addTitle: "ডেমো ডিভাইস যোগ করুন", editTitle: "{id} সম্পাদনা", addDesc: "একটি সিমুলেটেড ডিভাইস তৈরি করে, যা সঙ্গে সঙ্গে ডেমো রিডিং দিতে শুরু করে।",
+    addTitle: "ডিভাইস যোগ করুন", editTitle: "{id} সম্পাদনা", addDesc: "ডিভাইসটি আসল, সংরক্ষিত রেকর্ড হিসেবে যুক্ত হয়। হার্ডওয়্যার সংযুক্ত না হওয়া পর্যন্ত এর সেন্সর রিডিং সিমুলেটেড।",
     editDesc: "ডিভাইসের তথ্য হালনাগাদ করুন (শুধু ডেমো স্টোরে)।", name: "ডিভাইসের নাম", namePh: "যেমন: মিরপুর স্কুল ছাদের নোড", type: "ডিভাইসের ধরন",
     typeLocked: "স্থাপনের পর ডিভাইসের ধরন পরিবর্তন করা যায় না।", cameraStatus: "ক্যামেরার অবস্থা", firmware: "ফার্মওয়্যার সংস্করণ",
     connection: "সংযোগের অবস্থা (সিমুলেটেড)", submitAdd: "ডিভাইস যোগ করুন",
     errName: "নাম কমপক্ষে ৩ অক্ষরের হতে হবে", errNameMax: "সর্বোচ্চ ৬০ অক্ষর", errLocation: "একটি স্থান বেছে নিন", errFirmware: "১.৪.২ ফরম্যাটে লিখুন (যেমন 1.4.2)",
     removeTitle: "{id} সরাবেন?",
-    removeDesc: "এটি “{name}”-কে ইন-মেমরি ডেমো স্টোর থেকে সরিয়ে দেবে। সংযুক্ত প্রজননস্থলের রেকর্ড থাকবে। ব্যাকএন্ড পুনরায় চালু করলে মূল ডেটা ফিরে আসবে।",
+    removeDesc: "এটি “{name}”-কে সরিয়ে দেবে। সংযুক্ত প্রজননস্থলের রেকর্ড থাকবে। আসল ডিভাইস ডেটাবেস থেকে মুছে যাবে; ডেমো ডিভাইস সার্ভার আবার চালু হলে ফিরে আসবে।",
     removing: "সরানো হচ্ছে…",
   },
   deviceDetail: {
@@ -409,7 +409,7 @@ export const pagesBn: DeepPartial<typeof pagesEn> = {
   },
   siteForm: {
     title: "প্রজনন / পর্যবেক্ষণ স্থান নিবন্ধন",
-    desc: "ডেমো রেকর্ড — ব্যাকএন্ড পুনরায় চালু না হওয়া পর্যন্ত মেমরিতে থাকবে। আবহাওয়ার মান পাওয়া গেলে কাছের ডিভাইস থেকে নেওয়া হয়।",
+    desc: "একটি আসল রেকর্ড তৈরি হয়, যা সংরক্ষিত থাকে। আবহাওয়ার মান পাওয়া গেলে কাছের ডিভাইস থেকে নেওয়া হয়।",
     name: "স্থানের নাম", sourceType: "উৎসের ধরন", selectType: "ধরন নির্বাচন করুন", standing: "পানি জমে আছে (দিন)", depth: "পানির গভীরতা (সেমি)",
     larvae: "লার্ভা দেখা গেছে", larvaeQ: "পরিদর্শনের সময় কি মশার লার্ভা দেখা গেছে?", count: "আনুমানিক লার্ভার সংখ্যা", notIdentified: "শনাক্ত হয়নি",
     namePh: "যেমন: ছাদবাগানের ড্রাম", speciesKnown: "প্রজাতি (জানা থাকলে)", notes: "নোট (ঐচ্ছিক)", covered: "ঢাকা", shaded: "ছায়াযুক্ত", indoor: "ঘরের ভেতরে",
