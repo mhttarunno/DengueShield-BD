@@ -4,7 +4,8 @@ All services read and mutate this single store so that devices, breeding
 sites, detections, alerts and analytics stay consistent with each other.
 It is a stand-in for a future PostgreSQL repository layer: swap the methods
 here for database queries without touching routes or schemas.
-Data resets whenever the backend restarts.
+Without DATABASE_URL, data resets whenever the backend restarts (see services/persistence.py).
+With DEMO_DATA=false the store starts empty instead of with demo records.
 """
 
 import copy
@@ -66,6 +67,10 @@ class DemoStore:
             rec["citizen"] = None
             self.sites[rec["id"]] = rec
 
+        if not get_settings().demo_data:
+            # DEMO_DATA=false: start empty so only real records (citizen reports, registered sites and
+            # devices) are shown.
+            self.devices, self.sites = {}, {}
         self.detections: list[dict] = self._generate_detections(now)
         self.alerts: list[dict] = []
         self.alert_counter = 5000

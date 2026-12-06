@@ -77,10 +77,11 @@ def _seed(store) -> None:
                                              location_id=d["location_id"], severity="high" if key == "stagnation" else "moderate",
                                              action="Inspect the water source; empty or cover it if it is not needed.",
                                              created_at=now - timedelta(minutes=rng.randint(10, 600)), device_id=d["id"]))
-    alerts.append(_alert(store, type_="high_risk_conditions", title="Heavy rainfall in Chattogram",
-                         description="Simulated rainfall above 20 mm may refill containers across Agrabad and Halishahar.",
-                         location_id="LOC-CTG-AGR", severity="high", action="Run a community container check within 48 hours.",
-                         created_at=now - timedelta(hours=6), device_id="DSB-CTG-001"))
+    if get_settings().demo_data:  # a fixed demo alert; not shown when starting without demo data
+        alerts.append(_alert(store, type_="high_risk_conditions", title="Heavy rainfall in Chattogram",
+                             description="Simulated rainfall above 20 mm may refill containers across Agrabad and Halishahar.",
+                             location_id="LOC-CTG-AGR", severity="high", action="Run a community container check within 48 hours.",
+                             created_at=now - timedelta(hours=6), device_id="DSB-CTG-001"))
     alerts.sort(key=lambda a: a["created_at"], reverse=True)
     store.alerts = alerts
     store.alerts_seeded = True

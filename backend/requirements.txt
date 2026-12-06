@@ -3,3 +3,5 @@ uvicorn[standard]>=0.30
 pydantic>=2.8,<3.0
 pydantic-settings>=2.4
 python-multipart>=0.0.9
+psycopg[binary]>=3.2
+PyJWT[crypto]>=2.8

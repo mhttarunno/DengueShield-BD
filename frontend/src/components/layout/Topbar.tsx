@@ -1,4 +1,5 @@
 import { Bell, Cpu, LogIn, LogOut, Menu, Moon, Search, Settings, Sun, User } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -11,7 +12,9 @@ import { useSettings } from "@/context/settings";
 import { useAlertMutations, useAlerts, useDevices } from "@/hooks/queries";
 import { formatTime, timeAgo } from "@/lib/format";
 import { LANGUAGES, useTranslation } from "@/lib/i18n";
+import { useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
+import { authRequired, logout } from "@/services/auth";
 import { ConnectionStatus, Logo, SidebarNav } from "./Sidebar";
 import { SearchDialog } from "./SearchDialog";
 
@@ -128,6 +131,15 @@ export function Topbar() {
   const [searchOpen, setSearchOpen] = useState(false);
   const navigate = useNavigate();
   const { t } = useTranslation();
+  const session = useSession();
+  const queryClient = useQueryClient();
+  const displayName = session?.name || session?.email || settings.displayName;
+
+  const signOut = async () => {
+    await logout();
+    queryClient.clear(); // drop cached data from the signed-in session
+    navigate("/login", { replace: true });
+  };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -181,14 +193,14 @@ export function Topbar() {
           <DropdownMenuTrigger asChild>
             <button className="touch-hit flex shrink-0 cursor-pointer items-center gap-2 rounded-full p-0.5 hover:bg-muted" aria-label={t("topbar.userMenu")}>
               <span className="flex size-8 items-center justify-center rounded-full bg-brand text-xs font-bold text-white">
-                {settings.displayName.split(" ").map((w) => w[0]).slice(0, 2).join("")}
+                {displayName.split(/[\s@.]+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join("").toUpperCase()}
               </span>
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent>
             <DropdownMenuLabel className="text-foreground">
-              <p className="text-sm font-semibold">{settings.displayName}</p>
-              <p className="font-normal text-muted-foreground">{t("topbar.demoAccount")}</p>
+              <p className="text-sm font-semibold">{displayName}</p>
+              <p className="font-normal text-muted-foreground">{session ? (session.name && session.email) || t("topbar.signedIn") : t("topbar.demoAccount")}</p>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={() => navigate("/settings")}><User /> {t("topbar.profile")}</DropdownMenuItem>
@@ -197,8 +209,9 @@ export function Topbar() {
               {isDark ? <Sun /> : <Moon />} {isDark ? t("topbar.toLight") : t("topbar.toDark")}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => navigate("/login")}><LogIn /> {t("topbar.signIn")}</DropdownMenuItem>
-            <DropdownMenuItem disabled className="opacity-50"><LogOut /> {t("topbar.signOut")}</DropdownMenuItem>
+            {session
+              ? <DropdownMenuItem onSelect={() => void signOut()}><LogOut /> {t("topbar.signOut")}</DropdownMenuItem>
+              : !authRequired && <DropdownMenuItem onSelect={() => navigate("/login")}><LogIn /> {t("topbar.signIn")}</DropdownMenuItem>}
           </DropdownMenuContent>
         </DropdownMenu>
       </div>

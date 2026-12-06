@@ -1,12 +1,12 @@
 /* Sign-in form (styled for the dark login scene): validation, show/hide password, remember me, forgot password, loading and error states.
-   Talks to services/auth (POST /api/auth/login) and reports honestly when the server has no accounts. */
+   Talks to services/auth (Supabase Auth, or POST /api/auth/login) and reports honestly when the server has no accounts. */
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AxiosError } from "axios";
-import { AlertCircle, ArrowRight, Eye, EyeOff, Info, KeyRound, Loader2, Lock, UserRound } from "lucide-react";
+import { AlertCircle, ArrowRight, CheckCircle2, Eye, EyeOff, Info, KeyRound, Loader2, Lock, Mail, UserRound } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useId, useState } from "react";
 import { useForm } from "react-hook-form";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Checkbox, Input, Label } from "@/components/ui/primitives";
@@ -14,13 +14,22 @@ import { errorMessage } from "@/lib/api";
 import { useTranslation } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { errorCls, fieldCls, fieldItem, fieldStagger, iconCls, labelCls, submitCls } from "./authStyles";
-import { AuthUnavailableError, EmailRequiredError, InvalidCredentialsError, login } from "@/services/auth";
+import {
+  AuthRequestError, AuthUnavailableError, EmailNotConfirmedError, EmailRequiredError, InvalidCredentialsError, authProvider, login,
+  requestPasswordReset,
+} from "@/services/auth";
+
+/** Where to go after signing in: the page that sent the user here, if it is a page of this site. */
+function safeNext(next: string | null) {
+  return next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/login") ? next : "/";
+}
 
 type Status = { kind: "idle" } | { kind: "unavailable" } | { kind: "error"; message: string };
 
 export function LoginForm() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const reduce = useReducedMotion();
   const [showPassword, setShowPassword] = useState(false);
   const [remember, setRemember] = useState(true);
@@ -41,10 +50,11 @@ export function LoginForm() {
     setStatus({ kind: "idle" });
     try {
       await login({ ...values, remember });
-      navigate("/", { replace: true });
+      navigate(safeNext(params.get("next")), { replace: true });
     } catch (err) {
       if (err instanceof AuthUnavailableError) setStatus({ kind: "unavailable" });
       else if (err instanceof EmailRequiredError) setStatus({ kind: "error", message: t("auth.errEmailOnly") });
+      else if (err instanceof EmailNotConfirmedError) setStatus({ kind: "error", message: t("auth.notConfirmed") });
       else if (err instanceof InvalidCredentialsError) setStatus({ kind: "error", message: t("auth.invalid") });
       else setStatus({ kind: "error", message: err instanceof AxiosError ? errorMessage(err) : String(err) });
     }
@@ -104,10 +114,12 @@ export function LoginForm() {
           {errors.password && <p id={`${ids.pw}-err`} className={errorCls}>{errors.password.message}</p>}
           <AnimatePresence initial={false}>
             {forgotOpen && (
-              <motion.p id={ids.forgot} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }}
+              <motion.div id={ids.forgot} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }}
                 className="overflow-hidden text-xs leading-relaxed text-white/65">
-                <span className="mt-1 block rounded-lg border border-white/[0.07] bg-white/[0.04] p-3">{t("auth.forgotInfo")}</span>
-              </motion.p>
+                {authProvider === "supabase"
+                  ? <ForgotPassword initialEmail={form.getValues("identifier")} />
+                  : <span className="mt-1 block rounded-lg border border-white/[0.07] bg-white/[0.04] p-3">{t("auth.forgotInfo")}</span>}
+              </motion.div>
             )}
           </AnimatePresence>
         </motion.div>
@@ -129,5 +141,51 @@ export function LoginForm() {
         <motion.p variants={fieldItem} className="flex items-center justify-center gap-1.5 text-xs text-white/45"><Lock className="size-3.5" /> {t("auth.secure")}</motion.p>
       </motion.form>
     </>
+  );
+}
+
+/** Sends a password-reset email. Lives outside the sign-in <form> fields' validation, so it has its own state. */
+function ForgotPassword({ initialEmail }: { initialEmail: string }) {
+  const { t } = useTranslation();
+  const id = useId();
+  const [email, setEmail] = useState(initialEmail.includes("@") ? initialEmail : "");
+  const [state, setState] = useState<{ kind: "idle" | "sending" | "sent" } | { kind: "error"; message: string }>({ kind: "idle" });
+
+  const send = async () => {
+    if (!z.string().email().safeParse(email.trim()).success) {
+      setState({ kind: "error", message: t("auth.errEmail") });
+      return;
+    }
+    setState({ kind: "sending" });
+    try {
+      await requestPasswordReset(email);
+      setState({ kind: "sent" });
+    } catch (err) {
+      setState({ kind: "error", message: err instanceof AuthRequestError ? err.message : err instanceof AxiosError ? errorMessage(err) : String(err) });
+    }
+  };
+
+  if (state.kind === "sent") {
+    return (
+      <p role="status" className="mt-1 flex gap-2 rounded-lg border border-emerald-400/25 bg-emerald-400/[0.07] p-3 text-emerald-50">
+        <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-300" /> {t("auth.resetSent", { email: email.trim() })}
+      </p>
+    );
+  }
+  return (
+    <div className="mt-1 space-y-2 rounded-lg border border-white/[0.07] bg-white/[0.04] p-3">
+      <Label htmlFor={id} className="text-xs font-normal text-white/70">{t("auth.resetIntro")}</Label>
+      <div className="flex gap-2">
+        <div className="group relative flex-1">
+          <Mail aria-hidden className={iconCls} />
+          <Input id={id} type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t("auth.identifierPh")}
+            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void send(); } }} className={fieldCls} />
+        </div>
+        <Button type="button" onClick={send} disabled={state.kind === "sending"} className="h-auto shrink-0">
+          {state.kind === "sending" ? <Loader2 className="animate-spin" /> : null} {t("auth.sendReset")}
+        </Button>
+      </div>
+      {state.kind === "error" && <p role="alert" className={errorCls}>{state.message}</p>}
+    </div>
   );
 }

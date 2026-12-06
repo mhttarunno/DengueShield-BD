@@ -38,7 +38,7 @@ The interface also has a collapsible sidebar, a mobile drawer, a global search (
 
 **Frontend**: React 19, TypeScript, Vite, Tailwind CSS v4, Radix UI primitives (shadcn-style components), Motion, Lucide icons, Recharts, React Router, TanStack Query, React Hook Form + Zod, Leaflet / React-Leaflet, jsPDF, Sonner.
 
-**Backend**: Python 3.12+, FastAPI, Pydantic v2, pydantic-settings, Uvicorn. Data lives in memory; there is no database.
+**Backend**: Python 3.12+, FastAPI, Pydantic v2, pydantic-settings, Uvicorn. Data is kept in memory and, when `DATABASE_URL` is set, saved to PostgreSQL (Supabase) and loaded again on start. Optional Supabase Auth (sign-in) and Supabase Storage (uploaded photos).
 
 ## Design system
 
@@ -179,7 +179,7 @@ Open <http://localhost:5173>.
 | `npm run typecheck` | frontend | TypeScript check (`tsc -b`) |
 | `npm run build` | frontend | Type-check and build production bundle to `dist/` |
 | `npm run preview` | frontend | Serve the production build |
-| `curl -X POST localhost:8000/api/demo/reset` | anywhere | Restore the initial demo data |
+| `curl -X POST localhost:8000/api/demo/reset` | anywhere | Restore the starting data (needs a sign-in token when `SUPABASE_URL` is set; also resets the database) |
 
 ### Docker (optional)
 
@@ -199,6 +199,10 @@ The frontend is served at <http://localhost:5173> and the API at <http://localho
 | `MAX_UPLOAD_MB` | `8` | Maximum image upload size |
 | `DEMO_SEED` | `2024` | Seed for deterministic demo data |
 | `ALERT_SIMULATION_INTERVAL` | `75` | Seconds between simulated alerts (`0` disables) |
+| `DEMO_DATA` | `true` | `false` starts empty and shows only real records |
+| `DATABASE_URL` | – | PostgreSQL URL (Supabase → Connect → Session pooler). When set, all data is saved there and loaded on start. Run only **one** backend per database |
+| `SUPABASE_URL` | – | When set, every API route needs a Supabase sign-in token, except the public ones: health, locations, submitting and tracking a citizen report, and viewing an uploaded image |
+| `SUPABASE_SECRET_KEY` | – | Backend only. When set (with `SUPABASE_URL`), uploaded photos are kept in a private Storage bucket (`STORAGE_BUCKET`, default `uploads`) instead of memory |
 | `VISION_PROVIDER` | `mock` | Image analyzer. Any value other than `mock` means no analyzer is available: `/detection/analyze` returns 503, and citizen reports are still saved with `ai_status: "unavailable"` |
 
 **Frontend** (`frontend/.env`, see `frontend/.env.example`)
@@ -206,6 +210,9 @@ The frontend is served at <http://localhost:5173> and the API at <http://localho
 | Variable | Default | Description |
 |---|---|---|
 | `VITE_API_URL` | `http://localhost:8000` | Base URL of the API |
+| `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | – | Supabase Auth. When set, the dashboard needs sign-in; `/report-site` stays public. Use the publishable (anon) key only |
+
+**Supabase dashboard settings** (when using Supabase Auth): under Authentication → URL Configuration, set the Site URL to the frontend's address and add `<frontend address>/**` to Redirect URLs, so confirmation and password-reset emails link back correctly.
 
 ## API reference
 

@@ -1,6 +1,6 @@
 import { lazy, Suspense } from "react";
 import { Route, Routes } from "react-router-dom";
-import { AppLayout } from "@/components/layout/AppLayout";
+import { AuthRedirectHandler, CitizenShell, RequireAuth } from "@/components/layout/AuthGate";
 
 const Overview = lazy(() => import("@/pages/overview/OverviewPage"));
 const Monitoring = lazy(() => import("@/pages/monitoring/MonitoringPage"));
@@ -24,14 +24,23 @@ const SettingsPage = lazy(() => import("@/pages/settings/SettingsPage"));
 const NotFound = lazy(() => import("@/pages/NotFoundPage"));
 const Login = lazy(() => import("@/pages/auth/LoginPage"));
 const Signup = lazy(() => import("@/pages/auth/SignupPage"));
+const ResetPassword = lazy(() => import("@/pages/auth/ResetPasswordPage"));
 
 export default function App() {
   return (
+    <>
+    <AuthRedirectHandler />
     <Routes>
       {/* Stand-alone pages outside the dashboard shell */}
       <Route path="login" element={<Suspense fallback={null}><Login /></Suspense>} />
       <Route path="signup" element={<Suspense fallback={null}><Signup /></Suspense>} />
-      <Route element={<AppLayout />}>
+      <Route path="reset-password" element={<Suspense fallback={null}><ResetPassword /></Suspense>} />
+      {/* Citizen reporting is public; it shows in the dashboard shell when signed in. */}
+      <Route element={<CitizenShell />}>
+        <Route path="report-site" element={<CitizenReport />} />
+      </Route>
+      {/* Everything else needs a signed-in user when Supabase Auth is configured. */}
+      <Route element={<RequireAuth />}>
         <Route index element={<Overview />} />
         <Route path="monitoring" element={<Monitoring />} />
         <Route path="water-quality" element={<WaterQuality />} />
@@ -45,7 +54,6 @@ export default function App() {
         <Route path="analytics" element={<Analytics />} />
         <Route path="alerts" element={<Alerts />} />
         <Route path="assistant" element={<Assistant />} />
-        <Route path="report-site" element={<CitizenReport />} />
         <Route path="prevention" element={<Prevention />} />
         <Route path="reports" element={<Reports />} />
         <Route path="devices" element={<Devices />} />
@@ -54,5 +62,6 @@ export default function App() {
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
+    </>
   );
 }

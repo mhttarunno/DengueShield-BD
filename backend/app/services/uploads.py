@@ -1,12 +1,15 @@
 """Image upload validation and temporary in-memory storage.
 
 Images are validated by extension, declared content type and file signature
-("magic bytes"). They are held in memory only (last 50) for the demo.
+("magic bytes"). The last 50 are kept in memory; when Supabase Storage is configured
+(SUPABASE_SECRET_KEY) every image is also saved there, so it survives restarts.
 """
 
+import logging
 import uuid
 
 from app.config import get_settings
+from app.services import storage
 from app.services.store import get_store
 from app.utils.helpers import utcnow
 
@@ -16,6 +19,8 @@ ALLOWED = {
     "image/webp": (".webp",),
 }
 MAX_STORED = 50
+
+log = logging.getLogger("dengueshield.uploads")
 
 
 class UploadValidationError(ValueError):
@@ -53,11 +58,35 @@ def validate_and_store(filename: str, content_type: str | None, data: bytes) -> 
         "upload_id": upload_id, "filename": filename, "content_type": detected, "size_bytes": len(data),
         "uploaded_at": utcnow(), "data": data, "url": f"/api/uploads/{upload_id}",
     }
-    store.uploads[upload_id] = record
-    while len(store.uploads) > MAX_STORED:
-        store.uploads.popitem(last=False)
+    if storage.enabled():
+        try:
+            storage.put(upload_id, data, detected)
+        except storage.StorageError:
+            # Keep going with the in-memory copy so a report is never lost because Storage is down.
+            log.exception("Could not save %s to Supabase Storage; it is kept in memory only.", upload_id)
+    _remember(record)
     return {k: v for k, v in record.items() if k != "data"}
 
 
+def _remember(record: dict) -> None:
+    uploads = get_store().uploads
+    uploads[record["upload_id"]] = record
+    while len(uploads) > MAX_STORED:
+        uploads.popitem(last=False)
+
+
 def get_upload(upload_id: str) -> dict | None:
-    return get_store().uploads.get(upload_id)
+    rec = get_store().uploads.get(upload_id)
+    if rec or not storage.enabled() or not upload_id.startswith("UPL-"):
+        return rec
+    try:
+        data = storage.get(upload_id)
+    except storage.StorageError:
+        log.exception("Could not read %s from Supabase Storage.", upload_id)
+        return None
+    if not data or not (ctype := sniff_type(data)):
+        return None
+    rec = {"upload_id": upload_id, "filename": upload_id, "content_type": ctype, "size_bytes": len(data),
+           "uploaded_at": None, "data": data, "url": f"/api/uploads/{upload_id}"}
+    _remember(rec)
+    return rec

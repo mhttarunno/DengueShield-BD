@@ -132,7 +132,7 @@ def _restore(store: DemoStore, rows: dict[str, dict[str, object]]) -> None:
     store.citizen_reports = {k: v["site_id"] for k, v in rows["citizen_reports"].items()}
     store.citizen_contacts = rows["citizen_contacts"]
     store.field_ops = {**state["field_ops"], "assignments": rows["field_assignments"]}
-    store.open_data = {**state["open_data"], "simulated": open_data.simulated_values(store.seed)}
+    store.open_data = {**state["open_data"], "simulated": open_data._simulate(store.seed)}
 
 
 def _materialize() -> None:
